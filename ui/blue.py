@@ -177,39 +177,104 @@ class S4Brand(Static):
         content-align: center middle; padding: 0; margin: 0;
     }
     """
-    dirty_image = False
+    side = 0
     image = ""
 
     def fit(self,cols):
-        self.styles.width=max(4,min(36,cols//5,max(cols-76,cols//9)))
+        width=max(4,min(36,cols//5,max(cols-76,cols//9)))
+        if getattr(self,"_dock_width",None)!=width:
+            self._dock_width=width
+            self.styles.width=width
 
     def on_mount(self):
         self.fit(self.app.size.width)
 
-    def on_resize(self,event):
-        width=event.size.width
-        height=event.size.height
-        self.image=""
+    def _prepare_image(self,width,height):
+        side=0
         if cell and height>=3 and not self.app.is_headless:
             w,h=cell
-            self.side=min(1254,(width-1)*w,(height-2)*h)//6*6
-            self.image=picture(self.side)
-        self.dirty_image=True
-        self.update("" if self.image else ("\n".join(ASCII) if width>=14 else "S4"))
+            side=max(0,min(1254,(width-1)*w,(height-2)*h)//6*6)
+        if side!=self.side:
+            self.side=side
+            self.image=picture(side) if side else ""
 
-    def render_line(self, y):
-        self.dirty_image = True
-        return super().render_line(y)
+    def on_resize(self,event):
+        width,height=event.size
+        self._prepare_image(width,height)
+        label="" if self.image else ("\n".join(ASCII) if width>=14 else "S4")
+        if getattr(self,"_logo_label",None)!=label:
+            self._logo_label=label
+            self.update(label)
 
-    def paint(self, driver):
-        if not self.image or not self.dirty_image or not driver or not self.visible:
-            return
-        x, y, width, height = self.region
-        w, h = cell
-        if height*h < self.side or width*w < self.side or y < 0:
-            return
-        self.dirty_image = False
-        left = x + (width-(self.side+w-1)//w)//2 + 1
-        y+=max(0,(height-(self.side+h-1)//h)//2)
-        driver.write(f"\0337\033[{y+1};{left}H{self.image}\0338")
-        driver.flush()
+    def frame(self):
+        # A pushed screen can be displayed before its first Resize event.
+        x,y,width,height=self.region
+        if not self.visible:
+            return None
+        self._prepare_image(width,height)
+        if not self.image:
+            return None
+        w,h=cell
+        cols,rows=(self.side+w-1)//w,(self.side+h-1)//h
+        if width<cols or height<rows or x<0 or y<0:
+            return None
+        return x+(width-cols)//2,y+(height-rows)//2,cols,rows,self.image
+
+
+from textual._compositor import CompositorUpdate, LayoutUpdate, ChopsUpdate
+from rich.control import Control
+
+
+class LogoUpdate(CompositorUpdate):
+    """Keep text out of the occupied SIXEL cells, including cached full layouts."""
+    def __init__(self, app, update, frame):
+        self.app,self.update,self.frame=app,update,frame
+
+    @staticmethod
+    def supports(update):
+        return isinstance(update,(LayoutUpdate,ChopsUpdate))
+
+    def render_segments(self, console):
+        update=self.update
+        left,top,cols,rows,image=self.frame
+        right,bottom=left+cols,top+rows
+        if self.app._logo_frame != self.frame:
+            # One terminal write inside Textual's synchronized output. Paint the
+            # background first so transparent pixels inherit the dock colour.
+            text=update.render_segments(console)
+            self.app._logo_frame=self.frame
+            return text+f"\0337\033[{top+1};{left+1}H{image}\0338"
+        if isinstance(update,ChopsUpdate) and all(
+            y<top or y>=bottom or x>=right or end<=left for y,x,end in update.spans
+        ):
+            return update.render_segments(console)
+
+        parts=[]
+        def emit(y,x,strip,start,end):
+            if start>=end:
+                return
+            parts.append(Control.move_to(start,y).segment.text)
+            if start!=x or end!=x+strip.cell_length:
+                strip=strip.crop(start-x,end-x)
+            parts.append(strip.render(console))
+
+        def draw(y,x,strip,start,end):
+            if top<=y<bottom and start<right and end>left:
+                emit(y,x,strip,start,min(end,left))
+                emit(y,x,strip,max(start,right),end)
+            else:
+                emit(y,x,strip,start,end)
+
+        if isinstance(update,LayoutUpdate):
+            for y,line in enumerate(update.strips,update.region.y):
+                x=update.region.x
+                for strip in line:
+                    end=x+strip.cell_length
+                    draw(y,x,strip,x,end)
+                    x=end
+        else:
+            for y,start,end in update.spans:
+                for x,strip in update.chops[y].items():
+                    if strip is not None and x<end:
+                        draw(y,x,strip,max(start,x),min(end,x+strip.cell_length))
+        return "".join(parts)

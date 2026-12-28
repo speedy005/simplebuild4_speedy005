@@ -26,21 +26,19 @@ class S4App(App):
             if hasattr(screen,"brand"):
                 screen.brand.fit(event.size.width)
 
-    def _display(self,screen,renderable):
-        # Cached strips can erase SIXEL without invoking the widget renderer.
-        brand=getattr(screen,"brand",None)
-        if brand is not None and brand.image and renderable is not None:
-            spans=getattr(renderable,"spans",None)
-            if spans is None or any(x<brand.region.right for _,x,_ in spans):
-                brand.dirty_image=True
-        super()._display(screen,renderable)
+    # SIXEL belongs to the terminal, not to an individual screen.
+    _logo_frame = None
 
-    def post_display_hook(self):
-        super().post_display_hook()
-        if self.screen_stack:
-            brand = getattr(self.screen, "brand", None)
-            if brand is not None:
-                brand.paint(self._driver)
+    def _display(self, screen, renderable):
+        if renderable is not None and not self.is_headless and self._driver:
+            from ui.blue import LogoUpdate
+            brand = getattr(screen, "brand", None)
+            frame = brand.frame() if brand is not None else None
+            if frame and not self._driver.is_inline and LogoUpdate.supports(renderable):
+                renderable = LogoUpdate(self, renderable, frame)
+            else:
+                self._logo_frame = None
+        super()._display(screen, renderable)
 
     TITLE = "SimpleBuild4"
     CSS_PATH = "theme.tcss"

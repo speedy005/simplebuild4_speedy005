@@ -8,7 +8,7 @@ def _get_version() -> str:
     return (Path(__file__).resolve().parents[1] / "VERSION").read_text().strip()
 
 
-DEVELOPER = "WXbet"
+DEVELOPER = "WXbet · mod by speedy005"
 DEDICATION = "in memory of gorgone"
 ICON = " /// S4 "
 
@@ -51,9 +51,19 @@ class S4HeaderBar(Static):
     """
 
     def render(self) -> str:
-        if self.app.size.width < 94:
-            return " OSCam Build Tool"
-        return f" SimpleBuild4  >>  OSCam Build Tool   /   {DEVELOPER}  {DEDICATION}"
+        credits = f"{DEVELOPER} · {DEDICATION}"
+        for prefix in ("SimpleBuild4  >>  OSCam Build Tool   /   ", "SimpleBuild4 · ", ""):
+            if len(prefix + credits) <= self.size.width:
+                return prefix + credits
+        return f"{DEVELOPER}\n{DEDICATION}"
+
+    def on_resize(self, event):
+        lines = 1 if event.size.width >= len(DEVELOPER + " · " + DEDICATION) else 2
+        if getattr(self, "_credit_lines", 1) != lines:
+            self._credit_lines = lines
+            self.styles.height = lines
+            self.parent.styles.height = lines
+        self.refresh()
 
 
 class S4HeaderVersion(Static):
