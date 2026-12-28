@@ -16,7 +16,7 @@ from translation import t
 from ui.icons import icon
 
 
-class DependencyCheckModal(ModalScreen[None]):
+class DependencyCheckModal(ModalScreen[bool | None]):
     """Modal that checks system dependencies and offers to install missing ones."""
 
     BINDINGS = [("escape", "close", "Close")]
@@ -65,9 +65,12 @@ class DependencyCheckModal(ModalScreen[None]):
     }
     """
 
-    def __init__(self, deps_yaml: Path) -> None:
+    def __init__(self, deps_yaml: Path, *, tools=None, web=False) -> None:
         super().__init__()
         self._deps_yaml = deps_yaml
+        self._tools = tools
+        self._web = web
+        self._approved = None
         self._check_running = False
         self._has_missing = False
 
@@ -90,7 +93,14 @@ class DependencyCheckModal(ModalScreen[None]):
 
     def on_mount(self) -> None:
         self._log_widget = self.query_one("#dep-log", RichLog)
-        self._log_widget.write(f"[dim]{t('dep_press_check')}[/dim]")
+        if self._tools is not None:
+            self.query_one("#dep-close", Button).focus()
+            if self._web:
+                self.query_one("#dep-pwd-row").display = False
+                self.query_one("#dep-install").display = False
+            self._run_check()
+        else:
+            self._log_widget.write(f"[dim]{t('dep_press_check')}[/dim]")
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "dep-close":
@@ -144,6 +154,8 @@ class DependencyCheckModal(ModalScreen[None]):
             from core.dep_checker import DependencyChecker
             import sys as _sys
             checker = DependencyChecker(self._deps_yaml, log=self._log)
+            if self._tools is not None:
+                checker.select_tools(self._tools)
             pkg_mgr = checker.detect_distro()
             _pyver = ".".join(str(x) for x in _sys.version_info[:3])
             sys_label = checker._distro_name or checker._distro_id or "unknown"
@@ -164,6 +176,18 @@ class DependencyCheckModal(ModalScreen[None]):
             self._log("")
 
             result = checker.check_all()
+
+            if self._tools is not None:
+                self._approved = result["missing_bins"]
+                if not self._approved:
+                    self.app.call_from_thread(self.dismiss, True)
+                    return
+                self._log(t("pre_missing", tools=", ".join(d["name"] for d in self._approved)))
+                self._log(", ".join(sorted({d["package"] for d in self._approved})))
+                allowed = not self._web and pkg_mgr in checker._INSTALL_CMD
+                self._log(t("pre_prompt" if allowed else "pre_manual"))
+                self.app.call_from_thread(self._update_install_btn, allowed)
+                return
 
             # Show installed
             if result["installed_bins"]:
@@ -265,6 +289,8 @@ class DependencyCheckModal(ModalScreen[None]):
             pass
 
     def _run_install(self) -> None:
+        if self._web or (self._tools is not None and not self._approved):
+            return
         if self._check_running:
             return
         self._check_running = True
@@ -283,6 +309,8 @@ class DependencyCheckModal(ModalScreen[None]):
 
             from core.dep_checker import DependencyChecker
             checker = DependencyChecker(self._deps_yaml, log=self._log)
+            if self._tools is not None:
+                checker.select_tools(self._tools)
             checker.detect_distro()
 
             # Step 1: system packages (needs root only if there's anything to install)
@@ -290,7 +318,17 @@ class DependencyCheckModal(ModalScreen[None]):
             sys_targets = pre["missing_bins"] + pre["missing_headers"]
             sys_ok = True
             if sys_targets or pre.get("meta_needed"):
-                sys_ok = checker.install(password=password)
+                if self._tools is None:
+                    sys_ok = checker.install(password=password)
+                else:
+                    sys_ok = checker.install(password=password, approved=self._approved)
+            if self._tools is not None:
+                self.app.call_from_thread(setattr, self.query_one("#dep-pwd", Input), "value", "")
+                if not sys_ok:
+                    self._log(t("pre_failed"))
+                    return
+                self._do_check()
+                return
 
             # Step 2: Python modules — always in user context, no
             # password needed. install_python() will pick up missing,
@@ -318,91 +356,12 @@ class DependencyCheckModal(ModalScreen[None]):
 
 def preflight(screen, tools, retry):
     """Check the whole selection before any action, including mixed remove/build."""
-    from core.dep_checker import missing_tools
+    from core.dep_checker import DEPS, missing_tools
     missing = missing_tools(tools)
     if not missing:
         return True
     def resume(ok):
         if ok and screen.is_mounted and screen.app.screen is screen:
             screen.call_later(retry)
-    screen.app.push_screen(BuildRequirements(tools, missing, screen.app._is_web_session), resume)
+    screen.app.push_screen(DependencyCheckModal(DEPS, tools=frozenset(tools), web=screen.app._is_web_session), resume)
     return False
-
-
-class BuildRequirements(ModalScreen[bool]):
-    BINDINGS = [("escape", "cancel", "")]
-    DEFAULT_CSS = """
-    BuildRequirements { align: center middle; }
-    BuildRequirements > #pre-box {
-        width: 68; max-width: 98%; height: auto; max-height: 95%;
-        background: $surface; border: round $accent; padding: 1 2;
-    }
-    BuildRequirements #pre-command { color: $accent; margin: 1 0; }
-    BuildRequirements #pre-actions { height: 3; align-horizontal: center; }
-    BuildRequirements Button { width: 1fr; min-width: 10; }
-    """
-
-    def __init__(self, tools, missing, web):
-        from core.dep_checker import install_plan
-        super().__init__()
-        self.tools = frozenset(tools)
-        self.missing = missing
-        self.command = install_plan(missing)
-        self.can_install = bool(self.command) and not web
-        self.busy = False
-
-    def compose(self):
-        import os
-        from textual.containers import VerticalScroll
-        with VerticalScroll(id="pre-box"):
-            yield Static(t("pre_missing", tools=", ".join(self.missing)), markup=False)
-            yield Static(" ".join(self.command) or t("pre_manual"), id="pre-command", markup=False)
-            if self.can_install and os.geteuid() != 0:
-                yield Input(placeholder=t("pre_password"), password=True, id="pre-pass")
-            yield Static(t("pre_prompt" if self.can_install else "pre_manual"), id="pre-info")
-            with Horizontal(id="pre-actions"):
-                yield Button(t("pre_cancel"), id="pre-cancel")
-                if self.can_install:
-                    yield Button(t("pre_install"), id="pre-install", variant="primary")
-
-    def on_mount(self):
-        self.query_one("#pre-cancel", Button).focus()
-
-    def action_cancel(self):
-        if not self.busy:
-            self.dismiss(False)
-
-    def on_button_pressed(self, event):
-        event.stop()
-        if event.button.id == "pre-cancel":
-            self.action_cancel()
-            return
-        if self.busy or not self.can_install or event.button.id != "pre-install":
-            return
-        from core.dep_checker import install_tools
-        self.busy = True
-        for button in self.query(Button):
-            button.disabled = True
-        field = self.query("#pre-pass").first(Input) if self.query("#pre-pass") else None
-        password = field.value if field else ""
-        if field:
-            field.value = ""
-            field.disabled = True
-        self.query_one("#pre-info", Static).update(t("pre_wait"))
-        def run():
-            try:
-                ok = install_tools(self.tools, self.command, password)
-            except Exception:
-                ok = False
-            self.app.call_from_thread(self.finished_install, ok)
-        self.run_worker(run, thread=True, exclusive=True)
-
-    def finished_install(self, ok):
-        self.busy = False
-        if ok:
-            self.dismiss(True)
-            return
-        self.query_one("#pre-info", Static).update(t("pre_failed"))
-        for control in self.query("Input, Button"):
-            control.disabled = False
-        self.query_one("#pre-cancel", Button).focus()

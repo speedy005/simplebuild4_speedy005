@@ -2319,7 +2319,16 @@ set(OSCAM_SYSTEM_NAME "Tuxbox")
                 self._warning_count += 1
             return f"[red]{rich_escape(stripped)}[/red]"
 
-        # Skip unknown lines (noise from compiler, BFD warnings, etc.)
+        # Retain linker diagnostics even when GNU ld omits "error:".
+        if lower.startswith("ld:") or any(s in lower for s in (
+            "-ld:", "/ld:", "ld.bfd:", "ld.gold:", "ld.lld:", "collect2:",
+            "file in wrong format", "relocations in generic elf",
+            "skipping incompatible", "cannot find -l", "error adding symbols",
+            "dso missing from command line",
+        )):
+            return f"[red]{rich_escape(stripped)}[/red]"
+
+        # Skip unrelated compiler chatter.
         return None
 
     def _run_output(self, cmd: list[str], cwd: Path) -> str:

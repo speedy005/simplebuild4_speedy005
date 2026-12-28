@@ -1375,6 +1375,22 @@ class AutomationScreen(Screen):
                 self.set_timer(delay, self._post_action_refresh)
             return
 
+        from core.automation import job_tools
+        from ui.screens.dep_check import preflight
+        try:
+            required = job_tools(self._collect_entry(idx), self.app.paths, self.app.settings)
+        except Exception as exc:
+            self.notify(str(exc), severity="error")
+            return
+
+        def resume():
+            # Never turn an installation callback into a cancellation.
+            if self._active_job_idx == idx and not getattr(
+                    load_state(self.app.paths.automation_state_yaml).get(sched.name), "running", False):
+                self.do_tc_update()
+
+        if not preflight(self, required, resume):
+            return
         # --- Run path: save current UI state silently, then spawn ---
         if not self._save(silent=True):
             # Validation errors were reported by _save

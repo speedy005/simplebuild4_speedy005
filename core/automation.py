@@ -705,6 +705,65 @@ def is_crontab_installed(root: Path) -> bool:
 # Job execution (called from CLI: ./s4 run-job <name>)
 # ---------------------------------------------------------------------------
 
+_ACTION_ORDER = (
+    "build-toolchains",
+    "update-libraries",
+    "update-repositories",
+    "build-targets-conditional",
+    "build-targets-force",
+)
+
+
+def job_tools(job, paths, settings):
+    """Plan host dependencies before starting any automation action."""
+    from core.dep_checker import build_tools, library_tools, toolchain_tools
+    from core.target import Target
+    actions = set(_ACTION_ORDER if job.actions == ["all"] else job.actions)
+    tools = {"bash"}
+    if "update-repositories" in actions:
+        tools.add("git")
+    names = set(job.toolchains)
+    if actions & {"build-targets-force", "build-targets-conditional", "update-libraries"}:
+        for name, file in Target.list_targets(paths.targets_dir):
+            if name not in job.targets and "all" not in job.targets:
+                continue
+            target = Target.load(file)
+            if "all" in job.targets and target.exclude_from_automation:
+                continue
+            if actions & {"build-targets-force", "build-targets-conditional"}:
+                tools.update(build_tools(target, settings.default_build_system))
+            if not job.toolchains:
+                names.update(tc.name for tc in target.toolchains)
+    if "build-toolchains" in actions:
+        from core.template import load_templates
+        for tpl in load_templates(paths.templates_defaults, paths.templates_local):
+            if tpl.name in job.templates or ("all" in job.templates and not tpl.exclude_from_automation):
+                tools.update(toolchain_tools(tpl.builder))
+    if "update-libraries" in actions:
+        from core.toolchain import ToolchainRegistry, load_library_recipes, scan_libraries, check_library_updates
+        from core.lib_builder import _find_recipe
+        registry = ToolchainRegistry(paths.toolchains_defaults, paths.toolchains_local, paths.toolchains_dir)
+        registry.load()
+        source = paths.defaults_dir / "libraries.yaml"
+        recipes = load_library_recipes(source, paths.libraries_local)
+        for tc in registry.installed_toolchains():
+            if tc.name not in names and not ("all" in names and not tc.exclude_from_automation):
+                continue
+            scanned = scan_libraries(paths.toolchains_dir / tc.name, tc.sysroot, native=tc.native)
+            check_library_updates(scanned, recipes, has_c11=True)
+            found = {lib.name: lib for lib in scanned if lib.found}
+            for name in set(tc.libraries) | found.keys():
+                lib = found.get(name)
+                if lib and lib.up_to_date and "build-toolchains" not in actions:
+                    continue
+                version = (lib and lib.update_version) or _recipe_pick_variant_for(
+                    recipes, name, tc.libraries.get(name, ""))
+                recipe = _find_recipe(name, version, source, paths.libraries_local)
+                if recipe:
+                    tools.update(library_tools(name, recipe, tc.native))
+    return tools
+
+
 def run_job(job_name: str, paths, settings, log: Optional[Callable[[str], None]] = None) -> bool:
     """Execute a single job by name. Called from CLI.
 
@@ -1228,13 +1287,6 @@ def run_job(job_name: str, paths, settings, log: Optional[Callable[[str], None]]
     # (that's how the UI collapses the full set into one token), so the
     # job dispatcher has to accept it too. Order matters: libs before
     # repos before conditional before force, to match the pipeline.
-    _ACTION_ORDER = (
-        "build-toolchains",
-        "update-libraries",
-        "update-repositories",
-        "build-targets-conditional",
-        "build-targets-force",
-    )
     actions_to_run = (
         list(_ACTION_ORDER) if sched.actions == ["all"] else list(sched.actions)
     )
@@ -1259,6 +1311,10 @@ def run_job(job_name: str, paths, settings, log: Optional[Callable[[str], None]]
     success = True
     canceled = False
     try:
+        from core.dep_checker import ready
+        if not ready(job_tools(sched, paths, settings), log):
+            success = False
+            actions_to_run = []
         for action in actions_to_run:
             handler = _action_map.get(action)
             if handler:
