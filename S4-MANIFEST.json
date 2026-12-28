@@ -7,14 +7,14 @@
     ".gitlab/docker-ci.yml": "8d84d647d4cbea9ffbb13fa81eedf5ef9945da88951d8fd00145d8ea121af38f",
     ".gitlab/simplebuild-ci.yml": "f78098cc96172b372701499f5dc3799d6566809713058772b5fbc897d0bc7f1d",
     ".gitlab/update_libraries.py": "cc6ac3a7ce435d0387430c3c08650f27758732b839a2f8b9bfc8134f36997ccc",
-    "CHANGELOG.md": "29fe9f06fbfe6de388da9e84520fb4acea14503ef864496cc7473b2053ec364b",
+    "CHANGELOG.md": "2cbad6f2467ab74abcf3a55760a965e900a430d9da006fb9eadde1e13edb0fb4",
     "COPYING": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
-    "README.md": "c3acb5f89ac846d45266b26df2645e14092adda720c566f3bb40f96e26a62596",
-    "RELEASE-NOTES.md": "d5b4c04a589e6a25122fb17c49667dc108ca884a06a7875dcd94664619e5469a",
+    "README.md": "eaaf3815548fc0d14310a5281bf9e72ccf4163b252b36b8f61e31cb2e90187ee",
+    "RELEASE-NOTES.md": "c93551a781c06deb2053cc0b67fea453042ec07d5ca0becd8c7a2fc045b41940",
     "S4-BASE.json": "4dcba47ba66337d114e4ea9708781aab190ae1a3f84f81c37488715e2adbf6ef",
     "S4-WSL.json": "059fc6be1042f7874fc2ad9c15573d5f3165403b6a13c12425e907b5e64938bc",
     "UPSTREAM.md": "b37ab8389bdcfc4d762c67dfa19c63362d764f7e914dfda26363fcde26ae001f",
-    "VERSION": "b23d905f95163e30d62b9d1318a7e8f7b072a9912d2c9ed9c5e8bb6e07e60895",
+    "VERSION": "f97bd989d8be853b66dcffa996d7b1547cb2b5ca417105ae54c2fefeac1594ca",
     "app.py": "f5787c8b391bf675137dc6e444d5436c92171fa3a8ffdf91b400bd6804dfe376",
     "core/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "core/artifacts.py": "4dc59be9f84ead76eb81507304bc0091b9b4e7dafe2fe67a1c2a4847c0e18929",
@@ -182,5 +182,5 @@
     "ui/widgets/splitter.py": "26639b7c2dbc84ba38079151424ce304dd9eb7b82e05d0868250b37605944302"
   },
   "project": "speedy005/simplebuild4_speedy005",
-  "version": "2026.12.2"
+  "version": "2026.12.3"
 }

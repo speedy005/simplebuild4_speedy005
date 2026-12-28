@@ -3,19 +3,19 @@
 <p align="center">
   <a href="https://github.com/speedy005/simplebuild4_speedy005"><img alt="GitHub repository" src="https://img.shields.io/badge/GitHub-speedy005-101e36?logo=github"></a>
   <a href="https://github.com/speedy005/simplebuild4_speedy005/tree/master"><img alt="Branch master" src="https://img.shields.io/badge/branch-master-1467c7?logo=git&logoColor=white"></a>
-  <img alt="Version 2026.12.2" src="https://img.shields.io/badge/S4-2026.12.2-007ac2">
+  <img alt="Version 2026.12.3" src="https://img.shields.io/badge/S4-2026.12.3-007ac2">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-20558e?logo=python&logoColor=white">
   <a href="COPYING"><img alt="GPL v3" src="https://img.shields.io/badge/license-GPLv3-125995"></a>
 </p>
 
-<!-- s4-release 2026.12.2 -->
-# SimpleBuild4 · 2026.12.2
+<!-- s4-release 2026.12.3 -->
+# SimpleBuild4 · 2026.12.3
 
 **[English](#english) · [Deutsch](#deutsch) · [Downloads](#downloads) · [Screenshots](#screenshots) · [Changelog](CHANGELOG.md) · [Credits](#credits)**
 
 ## Downloads
 
-| 2026.12.2 | English | Deutsch |
+| 2026.12.3 | English | Deutsch |
 | --- | --- | --- |
 | [FULL ZIP][full] | Complete installation for an empty directory | Vollständige Installation in einem leeren Ordner |
 | [UPDATE ZIP][update] | Delta from the previous release only | Nur Änderungen gegenüber der Vorversion |
@@ -23,12 +23,12 @@
 
 The links point to the [versioned GitHub release][release] and only work after publication. Before publication use the three local files in the release manager.
 
-Die Links führen zum [GitHub-Release][release] und funktionieren erst nach Veröffentlichung. Vorher liegen alle drei Dateien im Release Manager unter `Releases/2026.12.2/`.
+Die Links führen zum [GitHub-Release][release] und funktionieren erst nach Veröffentlichung. Vorher liegen alle drei Dateien im Release Manager unter `Releases/2026.12.3/`.
 
-[full]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.2/Simplebuild4-2026.12.2-FULL.zip
-[update]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.2/Simplebuild4-2026.12.2-UPDATE.zip
-[sums]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.2/Simplebuild4-2026.12.2-SHA256SUMS.txt
-[release]: https://github.com/speedy005/simplebuild4_speedy005/releases/tag/v2026.12.2
+[full]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.3/Simplebuild4-2026.12.3-FULL.zip
+[update]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.3/Simplebuild4-2026.12.3-UPDATE.zip
+[sums]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.3/Simplebuild4-2026.12.3-SHA256SUMS.txt
+[release]: https://github.com/speedy005/simplebuild4_speedy005/releases/tag/v2026.12.3
 
 ## Screenshots
 
@@ -76,9 +76,9 @@ The S4 interface includes English, German and Italian. The patch panel offers te
 Use a regular Linux account. You need Python 3.10 or later with venv, Git, unzip, SHA-256 tools and a compiler with Make. Additional build dependencies depend on the target. On Windows open an installed WSL distribution. Put the three files together and change to that directory. For a Windows download folder use `cd /mnt/c/Users/YOUR_NAME/Downloads`. Run the following in Linux or WSL.
 
 ```bash
-sha256sum -c Simplebuild4-2026.12.2-SHA256SUMS.txt &&
+sha256sum -c Simplebuild4-2026.12.3-SHA256SUMS.txt &&
 mkdir "$HOME/simplebuild4" &&
-unzip -q Simplebuild4-2026.12.2-FULL.zip -d "$HOME/simplebuild4" &&
+unzip -q Simplebuild4-2026.12.3-FULL.zip -d "$HOME/simplebuild4" &&
 cd "$HOME/simplebuild4" &&
 python3 -m venv .venv &&
 . .venv/bin/activate &&
@@ -167,9 +167,9 @@ Verwende ein normales Linux-Benutzerkonto. Benötigt werden Python ab 3.10 mit v
 Vergleiche die Prüfsummenliste mit einer vertrauenswürdigen Kopie. Die folgende Befehlsfolge arbeitet in Linux oder WSL und stoppt, wenn der Zielordner bereits existiert.
 
 ```bash
-sha256sum -c Simplebuild4-2026.12.2-SHA256SUMS.txt &&
+sha256sum -c Simplebuild4-2026.12.3-SHA256SUMS.txt &&
 mkdir "$HOME/simplebuild4" &&
-unzip -q Simplebuild4-2026.12.2-FULL.zip -d "$HOME/simplebuild4" &&
+unzip -q Simplebuild4-2026.12.3-FULL.zip -d "$HOME/simplebuild4" &&
 cd "$HOME/simplebuild4" &&
 python3 -m venv .venv &&
 . .venv/bin/activate &&
