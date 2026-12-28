@@ -244,8 +244,11 @@ class LogoUpdate(CompositorUpdate):
             text=update.render_segments(console)
             self.app._logo_frame=self.frame
             return text+f"\0337\033[{top+1};{left+1}H{image}\0338"
+        # A dirty span may begin to the right of the image while its
+        # cached strip begins at column zero. Only bypass clipping on
+        # rows that cannot touch the graphic at all.
         if isinstance(update,ChopsUpdate) and all(
-            y<top or y>=bottom or x>=right or end<=left for y,x,end in update.spans
+            y<top or y>=bottom for y,_,_ in update.spans
         ):
             return update.render_segments(console)
 

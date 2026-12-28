@@ -32,12 +32,17 @@ class S4App(App):
     def _display(self, screen, renderable):
         if renderable is not None and not self.is_headless and self._driver:
             from ui.blue import LogoUpdate
-            brand = getattr(screen, "brand", None)
-            frame = brand.frame() if brand is not None else None
-            if frame and not self._driver.is_inline and LogoUpdate.supports(renderable):
-                renderable = LogoUpdate(self, renderable, frame)
-            else:
-                self._logo_frame = None
+            # A progress update may originate from a covered screen or arrive
+            # while the replacement screen is still laying out the left dock.
+            if not self._driver.is_inline and LogoUpdate.supports(renderable):
+                brand = getattr(self.screen, "brand", None)
+                frame = brand.frame() if brand is not None else None
+                if frame is None and brand is not None and not brand.region.area:
+                    frame = self._logo_frame
+                if frame:
+                    renderable = LogoUpdate(self, renderable, frame)
+                else:
+                    self._logo_frame = None
         super()._display(screen, renderable)
 
     TITLE = "SimpleBuild4"

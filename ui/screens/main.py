@@ -702,6 +702,11 @@ class MainScreen(Screen):
             return
         target, path = result
 
+        from core.dep_checker import build_tools
+        from ui.screens.dep_check import preflight
+        if not preflight(self, build_tools(target, self.app.settings.default_build_system), self.action_build):
+            return
+
         # Parse build overrides from input
         build_overrides = self.query_one("#build-opts", Input).value.strip()
 

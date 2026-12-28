@@ -3,19 +3,19 @@
 <p align="center">
   <a href="https://github.com/speedy005/simplebuild4_speedy005"><img alt="GitHub repository" src="https://img.shields.io/badge/GitHub-speedy005-101e36?logo=github"></a>
   <a href="https://github.com/speedy005/simplebuild4_speedy005/tree/master"><img alt="Branch master" src="https://img.shields.io/badge/branch-master-1467c7?logo=git&logoColor=white"></a>
-  <img alt="Version 2026.12.4" src="https://img.shields.io/badge/S4-2026.12.4-007ac2">
+  <img alt="Version 2026.12.5" src="https://img.shields.io/badge/S4-2026.12.5-007ac2">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-20558e?logo=python&logoColor=white">
   <a href="COPYING"><img alt="GPL v3" src="https://img.shields.io/badge/license-GPLv3-125995"></a>
 </p>
 
-<!-- s4-release 2026.12.4 -->
-# SimpleBuild4 · 2026.12.4
+<!-- s4-release 2026.12.5 -->
+# SimpleBuild4 · 2026.12.5
 
 **[English](#english) · [Deutsch](#deutsch) · [Downloads](#downloads) · [Screenshots](#screenshots) · [Changelog](CHANGELOG.md) · [Credits](#credits)**
 
 ## Downloads
 
-| 2026.12.4 | English | Deutsch |
+| 2026.12.5 | English | Deutsch |
 | --- | --- | --- |
 | [FULL ZIP][full] | Complete installation for an empty directory | Vollständige Installation in einem leeren Ordner |
 | [UPDATE ZIP][update] | Delta from the previous release only | Nur Änderungen gegenüber der Vorversion |
@@ -23,12 +23,12 @@
 
 The links point to the [versioned GitHub release][release] and only work after publication. Before publication use the three local files in the release manager.
 
-Die Links führen zum [GitHub-Release][release] und funktionieren erst nach Veröffentlichung. Vorher liegen alle drei Dateien im Release Manager unter `Releases/2026.12.4/`.
+Die Links führen zum [GitHub-Release][release] und funktionieren erst nach Veröffentlichung. Vorher liegen alle drei Dateien im Release Manager unter `Releases/2026.12.5/`.
 
-[full]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.4/Simplebuild4-2026.12.4-FULL.zip
-[update]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.4/Simplebuild4-2026.12.4-UPDATE.zip
-[sums]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.4/Simplebuild4-2026.12.4-SHA256SUMS.txt
-[release]: https://github.com/speedy005/simplebuild4_speedy005/releases/tag/v2026.12.4
+[full]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.5/Simplebuild4-2026.12.5-FULL.zip
+[update]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.5/Simplebuild4-2026.12.5-UPDATE.zip
+[sums]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.5/Simplebuild4-2026.12.5-SHA256SUMS.txt
+[release]: https://github.com/speedy005/simplebuild4_speedy005/releases/tag/v2026.12.5
 
 ## Screenshots
 
@@ -76,9 +76,9 @@ The S4 interface includes English, German and Italian. The patch panel offers te
 Use a regular Linux account. You need Python 3.10 or later with venv, Git, unzip, SHA-256 tools and a compiler with Make. Additional build dependencies depend on the target. On Windows open an installed WSL distribution. Put the three files together and change to that directory. For a Windows download folder use `cd /mnt/c/Users/YOUR_NAME/Downloads`. Run the following in Linux or WSL.
 
 ```bash
-sha256sum -c Simplebuild4-2026.12.4-SHA256SUMS.txt &&
+sha256sum -c Simplebuild4-2026.12.5-SHA256SUMS.txt &&
 mkdir "$HOME/simplebuild4" &&
-unzip -q Simplebuild4-2026.12.4-FULL.zip -d "$HOME/simplebuild4" &&
+unzip -q Simplebuild4-2026.12.5-FULL.zip -d "$HOME/simplebuild4" &&
 cd "$HOME/simplebuild4" &&
 python3 -m venv .venv &&
 . .venv/bin/activate &&
@@ -89,6 +89,10 @@ chmod +x s4 &&
 ```
 
 Check the checksum list against a trusted copy. The installer commands stop if the directory already exists. On later starts activate the environment again with `. .venv/bin/activate`. The launcher can install missing dependencies. Review it before use.
+
+### Build prerequisites
+
+S4 checks host tools before builds and library updates. Review the proposed packages in the local terminal and confirm installation or cancel. S4 checks again before continuing. Web and unattended jobs cannot install packages. Cross toolchains and target libraries remain separate.
 
 ### Build a native target
 
@@ -167,9 +171,9 @@ Verwende ein normales Linux-Benutzerkonto. Benötigt werden Python ab 3.10 mit v
 Vergleiche die Prüfsummenliste mit einer vertrauenswürdigen Kopie. Die folgende Befehlsfolge arbeitet in Linux oder WSL und stoppt, wenn der Zielordner bereits existiert.
 
 ```bash
-sha256sum -c Simplebuild4-2026.12.4-SHA256SUMS.txt &&
+sha256sum -c Simplebuild4-2026.12.5-SHA256SUMS.txt &&
 mkdir "$HOME/simplebuild4" &&
-unzip -q Simplebuild4-2026.12.4-FULL.zip -d "$HOME/simplebuild4" &&
+unzip -q Simplebuild4-2026.12.5-FULL.zip -d "$HOME/simplebuild4" &&
 cd "$HOME/simplebuild4" &&
 python3 -m venv .venv &&
 . .venv/bin/activate &&
@@ -180,6 +184,10 @@ chmod +x s4 &&
 ```
 
 Bei späteren Starts im Programmordner die Umgebung mit `. .venv/bin/activate` aktivieren. Das Startskript kann fehlende Abhängigkeiten installieren. Vorher prüfen.
+
+### Voraussetzungen für Builds
+
+Vor Builds und Bibliotheksupdates prüft S4 die Werkzeuge auf dem Host. Im lokalen Terminal kannst du die vorgeschlagenen Pakete prüfen und die Installation bestätigen oder abbrechen. S4 prüft vor dem Fortsetzen erneut. Weboberfläche und unbeaufsichtigte Aufträge installieren keine Pakete. Cross-Toolchains und Zielbibliotheken bleiben separat.
 
 ### Natives Ziel bauen
 

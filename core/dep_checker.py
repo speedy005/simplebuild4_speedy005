@@ -530,3 +530,128 @@ class DependencyChecker:
             if (Path(base) / name).exists():
                 return True
         return False
+
+# Automatic checks use only known host programs. Recipes and translated labels
+# cannot contribute shell commands or arbitrary package names to the installer.
+_HOST_TOOLS = frozenset("""
+bash gcc g++ make git patch cmake meson ninja perl tar unzip xz gzip bzip2
+autoconf automake autoreconf libtoolize pkg-config bison flex gawk help2man
+texi2any wget curl rsync gperf
+""".split())
+_PACKAGE_NAMES = {
+    "autoreconf": "autoconf", "libtoolize": "libtool", "texi2any": "texinfo",
+}
+_BY_MANAGER = {
+    "apt": {"ninja":"ninja-build", "xz":"xz-utils"},
+    "dnf": {"ninja":"ninja-build", "g++":"gcc-c++", "pkg-config":"pkgconf-pkg-config"},
+    "yum": {"ninja":"ninja-build", "g++":"gcc-c++", "pkg-config":"pkgconf-pkg-config"},
+    "pacman": {"g++":"gcc", "pkg-config":"pkgconf"},
+    "zypper": {"g++":"gcc-c++"},
+}
+
+
+def build_tools(target, default="make"):
+    tools = {"bash", "git", "make"}
+    if (target.build.build_system or default).lower() == "cmake":
+        tools.add("cmake")
+    if any(tc.name == "native" for tc in target.toolchains):
+        tools.add("gcc")
+    if any(src.patch_before_build and src.patches for src in target.sources):
+        tools.add("patch")
+    return tools
+
+
+def toolchain_tools(builder):
+    if builder == "android-ndk":
+        return {"bash", "unzip"}
+    if builder == "oe-sdk":
+        return {"bash", "git", "make", "gcc", "g++", "gawk", "tar", "patch", "wget", "xz"}
+    return {"bash", "git", "gcc", "g++", "make", "tar", "patch", "bison",
+            "flex", "gawk", "help2man", "texi2any", "autoconf", "automake",
+            "libtoolize", "gperf", "xz"}
+
+
+def library_tools(name, recipe, native):
+    import re
+    fields = {**recipe["defaults"], **recipe["variant"]}
+    source = fields.get("source", "")
+    tools = {"bash"}
+    if native:
+        tools.add("gcc")
+    if source.startswith("git://"):
+        tools.add("git")
+    elif source.split("?")[0].endswith(".zip"):
+        tools.add("unzip")
+    else:
+        tools.add("tar")
+        for suffix, tool in ((".xz","xz"), (".bz2","bzip2"), (".gz","gzip")):
+            if source.split("?")[0].endswith(suffix):
+                tools.add(tool)
+    if name.lower() == "openssl":
+        tools.add("perl")
+    commands = "\n".join(str(fields.get(k,"")) for k in
+                         ("pre_configure","configure","make","install","post_install"))
+    for tool in ("make","ninja","cmake","meson","autoreconf","autoconf","automake",
+                 "libtoolize","pkg-config","perl","patch","curl","wget","bison","flex"):
+        if re.search(r"(?:^|[;&|\n]\s*|\s)"+re.escape(tool)+r"(?=\s|$|[;&|])",commands):
+            tools.add(tool)
+    if "meson" in tools:
+        tools.update(("ninja","pkg-config"))
+    return tools
+
+
+def missing_tools(tools):
+    if not set(tools) <= _HOST_TOOLS:
+        raise ValueError("Invalid host tool")
+    return tuple(sorted(tool for tool in set(tools) if not shutil.which(tool)))
+
+
+def message(key, **values):
+    from translation import t, load
+    if t(key) == key:
+        load("en")
+    return t(key, **values)
+
+
+def ready(tools, log):
+    missing = missing_tools(tools)
+    if log:
+        log(message("pre_missing", tools=", ".join(missing)) if missing else message("pre_ok"))
+    return not missing
+
+
+def install_plan(missing):
+    if not missing or not set(missing) <= _HOST_TOOLS:
+        return ()
+    manager = DependencyChecker(Path(__file__).resolve().parents[1]/"defaults/dependencies.yaml").detect_distro()
+    if manager not in _BY_MANAGER:
+        return ()
+    if manager == "dnf" and not Path("/usr/bin/dnf").is_file() and Path("/usr/bin/yum").is_file():
+        manager = "yum"
+    exe, *flags = DependencyChecker._INSTALL_CMD[manager].split()
+    binary = Path("/usr/bin") / exe
+    if not binary.is_file():
+        return ()
+    if manager == "apt":
+        flags.insert(0,"--no-remove")
+    packages = sorted({_BY_MANAGER[manager].get(n,_PACKAGE_NAMES.get(n,n)) for n in missing})
+    return (str(binary), *flags, *packages)
+
+
+def install_tools(tools, approved, password=""):
+    """Fail closed if the approved command or the missing set has changed."""
+    missing = missing_tools(tools)
+    if not missing:
+        return True
+    if not approved or install_plan(missing) != approved:
+        return False
+    command = list(approved)
+    if os.geteuid() != 0:
+        command = ["/usr/bin/sudo", "-S" if password else "-n", "-p", "", "--", *command]
+    try:
+        result = subprocess.run(command, input=(password+"\n" if password else ""),
+                                stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
+                                text=True,cwd="/",env={"PATH":"/usr/sbin:/usr/bin:/sbin:/bin","LANG":"C"})
+        return result.returncode == 0 and not missing_tools(tools)
+    except OSError:
+        return False

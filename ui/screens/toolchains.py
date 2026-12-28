@@ -1716,6 +1716,22 @@ class ToolchainsScreen(Screen):
 
         # Sort by dependencies
         libraries_yaml = self.app.paths.defaults_dir / "libraries.yaml"
+        from core.lib_builder import _find_recipe
+        from core.dep_checker import library_tools
+        from ui.screens.dep_check import preflight
+        required = set()
+        for lib, action in actions:
+            kind, _, version = action.partition(":")
+            if kind == "remove":
+                continue
+            recipe = _find_recipe(lib, version, libraries_yaml, self.app.paths.libraries_local)
+            if not recipe:
+                self.notify(t("pre_recipe", name=lib), severity="error")
+                return
+            required.update(library_tools(lib, recipe, tc.native))
+        if required and not preflight(self, required, self.do_tc_update):
+            return
+
         actions = sort_by_dependencies(actions, libraries_yaml)
 
         self._building = True
@@ -3418,6 +3434,11 @@ class ToolchainsScreen(Screen):
             if not cfg.repo_url:
                 self.notify("Repository URL not set — run F6 Customize first", severity="error")
                 return
+
+        from core.dep_checker import toolchain_tools
+        from ui.screens.dep_check import preflight
+        if not preflight(self, toolchain_tools(tpl.builder), self.action_build):
+            return
 
         # Compute relative paths to project root for nicer logging
         def _rel(p):

@@ -183,6 +183,10 @@ def _do_build(
             log(f"[red]No recipe found for {lib_name} {version}[/red]")
         return False
 
+    from core.dep_checker import library_tools, ready
+    if not ready(library_tools(lib_name, recipe, native), log):
+        return False
+
     variant = recipe["variant"]
     lib_defaults = recipe["defaults"]
     actual_version = variant.get("version", version)

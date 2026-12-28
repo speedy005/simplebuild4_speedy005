@@ -1,15 +1,11 @@
-# 2026.12.4
+# 2026.12.5
 
 ## English
 
-- Keep the left logo in place during menu changes, scrolling and log output. Text updates skip cells occupied by the SIXEL graphic.
-- Reuse the image at the same size. The original transparent PNG, sharpening, startup screen and ASCII fallback are unchanged.
-- The header, web interface and README now credit WXbet · mod by speedy005.
-- The UPDATE archive applies to 2026.12.3.
+- Check host tools before builds and library updates. Local installation requires confirmation and a successful recheck.
+- Protect the fixed logo during partial Textual updates in F4, including progress and log output.
 
 ## Deutsch
 
-- Das Logo bleibt bei Menüwechseln, beim Scrollen und bei Logausgaben links stehen. Textaktualisierungen sparen die belegte Bildfläche aus.
-- Bei gleicher Größe wird die Grafik wiederverwendet. Das transparente Original-PNG, die Schärfung, das Startbild und die ASCII-Darstellung bleiben unverändert.
-- Kopfzeile, Weboberfläche und README nennen WXbet · mod by speedy005.
-- Das UPDATE-Archiv setzt 2026.12.3 voraus.
+- S4 prüft vor Builds und Bibliotheksupdates die benötigten Werkzeuge. Die lokale Installation erfordert eine Bestätigung und eine erfolgreiche Nachprüfung.
+- Teilaktualisierungen in F4 schützen den festen Logobereich auch bei Fortschrittsanzeigen und laufenden Logs.

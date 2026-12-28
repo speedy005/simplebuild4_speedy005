@@ -209,6 +209,10 @@ class BuildEngine:
             self._log("[red]No toolchains configured[/red]")
             return False
 
+        from core.dep_checker import build_tools, ready
+        if not ready(build_tools(self.target, self._default_build_system), self._log):
+            return False
+
         # Setup UPX symlink and prepend data/bin to PATH
         self._setup_upx_symlink()
         os.environ["PATH"] = f"{self.bin_dir}:{os.environ.get('PATH', '')}"

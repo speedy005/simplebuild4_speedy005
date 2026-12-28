@@ -314,3 +314,95 @@ class DependencyCheckModal(ModalScreen[None]):
             self._log(f"[red]{traceback.format_exc()}[/red]")
         finally:
             self._check_running = False
+
+
+def preflight(screen, tools, retry):
+    """Check the whole selection before any action, including mixed remove/build."""
+    from core.dep_checker import missing_tools
+    missing = missing_tools(tools)
+    if not missing:
+        return True
+    def resume(ok):
+        if ok and screen.is_mounted and screen.app.screen is screen:
+            screen.call_later(retry)
+    screen.app.push_screen(BuildRequirements(tools, missing, screen.app._is_web_session), resume)
+    return False
+
+
+class BuildRequirements(ModalScreen[bool]):
+    BINDINGS = [("escape", "cancel", "")]
+    DEFAULT_CSS = """
+    BuildRequirements { align: center middle; }
+    BuildRequirements > #pre-box {
+        width: 68; max-width: 98%; height: auto; max-height: 95%;
+        background: $surface; border: round $accent; padding: 1 2;
+    }
+    BuildRequirements #pre-command { color: $accent; margin: 1 0; }
+    BuildRequirements #pre-actions { height: 3; align-horizontal: center; }
+    BuildRequirements Button { width: 1fr; min-width: 10; }
+    """
+
+    def __init__(self, tools, missing, web):
+        from core.dep_checker import install_plan
+        super().__init__()
+        self.tools = frozenset(tools)
+        self.missing = missing
+        self.command = install_plan(missing)
+        self.can_install = bool(self.command) and not web
+        self.busy = False
+
+    def compose(self):
+        import os
+        from textual.containers import VerticalScroll
+        with VerticalScroll(id="pre-box"):
+            yield Static(t("pre_missing", tools=", ".join(self.missing)), markup=False)
+            yield Static(" ".join(self.command) or t("pre_manual"), id="pre-command", markup=False)
+            if self.can_install and os.geteuid() != 0:
+                yield Input(placeholder=t("pre_password"), password=True, id="pre-pass")
+            yield Static(t("pre_prompt" if self.can_install else "pre_manual"), id="pre-info")
+            with Horizontal(id="pre-actions"):
+                yield Button(t("pre_cancel"), id="pre-cancel")
+                if self.can_install:
+                    yield Button(t("pre_install"), id="pre-install", variant="primary")
+
+    def on_mount(self):
+        self.query_one("#pre-cancel", Button).focus()
+
+    def action_cancel(self):
+        if not self.busy:
+            self.dismiss(False)
+
+    def on_button_pressed(self, event):
+        event.stop()
+        if event.button.id == "pre-cancel":
+            self.action_cancel()
+            return
+        if self.busy or not self.can_install or event.button.id != "pre-install":
+            return
+        from core.dep_checker import install_tools
+        self.busy = True
+        for button in self.query(Button):
+            button.disabled = True
+        field = self.query("#pre-pass").first(Input) if self.query("#pre-pass") else None
+        password = field.value if field else ""
+        if field:
+            field.value = ""
+            field.disabled = True
+        self.query_one("#pre-info", Static).update(t("pre_wait"))
+        def run():
+            try:
+                ok = install_tools(self.tools, self.command, password)
+            except Exception:
+                ok = False
+            self.app.call_from_thread(self.finished_install, ok)
+        self.run_worker(run, thread=True, exclusive=True)
+
+    def finished_install(self, ok):
+        self.busy = False
+        if ok:
+            self.dismiss(True)
+            return
+        self.query_one("#pre-info", Static).update(t("pre_failed"))
+        for control in self.query("Input, Button"):
+            control.disabled = False
+        self.query_one("#pre-cancel", Button).focus()

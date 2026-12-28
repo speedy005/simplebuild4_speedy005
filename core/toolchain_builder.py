@@ -219,6 +219,10 @@ def build_toolchain(
         if log:
             log(msg)
 
+    from core.dep_checker import toolchain_tools, ready
+    if not ready(toolchain_tools(tpl.builder), _log):
+        return False
+
     if tpl.builder == "oe-sdk":
         return _build_oesdk(tpl, paths, settings, log=log, cancel_check=cancel_check)
 
