@@ -38,10 +38,48 @@ def _safe_id(name: str) -> str:
 
 class RepositoryScreen(Screen):
     BINDINGS = [
+        Binding("shift+f8","metadata","oscam.c / status.html",show=False),
+        Binding("f8", "speedy", "CLASSIC / COMPARE / SPATCH", show=False),
         Binding("s", "tab_summary", "Summary", show=False),
         Binding("p", "tab_patches", "Patches", show=False),
         Binding("o", "tab_output", "Output", show=False),
     ]
+
+    def action_metadata(self):
+        self.action_speedy("spatch")
+
+    def action_speedy(self,page="classic"):
+        from core import speedy, patch_export
+        from ui.screens.speedy_patch import SpeedyPatchScreen
+        repo=self._get_selected_repo()
+        lang=self.app.settings.language
+        if getattr(self,"_building",False) or self.app._is_building():
+            self.notify(t("build_in_progress"),severity="warning")
+            return
+        # Select only an unambiguous patch source. Keep regular build targets independent.
+        candidates=[r for r in self._repos if r.url.rstrip("/") in
+                    (patch_export.UPSTREAM,patch_export.UPSTREAM+".git")]
+        if repo not in candidates and len(candidates)==1:
+            repo=candidates[0]
+            self.query_one("#repo-select",Select).value=repo.name
+        manager=RepoManager(repo,self.app.paths.repos_dir,self.app.paths.backup_dir) if repo else None
+        warning=""
+        options=speedy.DEFAULTS.copy()
+        try:
+            if not manager or not speedy.eligible(manager):
+                raise ValueError(patch_export.messages(lang)["origin"]+" "+patch_export.UPSTREAM)
+            if not manager.repo_path.exists():
+                raise ValueError(f"F3 → {repo.name} → {t('clone')}  ·  {patch_export.UPSTREAM}")
+            speedy.check_repo(manager,self.app.paths)
+            options=speedy.load(manager)
+        except Exception as exc:
+            warning=str(exc) or patch_export.messages(lang)["folder"]
+        panel=SpeedyPatchScreen(manager,options,lang,page,warning)
+        def finished(exported):
+            if exported:
+                RepositoryScreen._current_tab="patches"
+                self.call_after_refresh(self._full_refresh)
+        self.app.push_screen(panel,finished)
 
     def action_tab_summary(self) -> None:
         # Already on Summary → S toggles between single-repo and all-repos view.
@@ -168,6 +206,8 @@ class RepositoryScreen(Screen):
         self._repos = load_repos(self.app.paths.repos_config)
 
         yield S4Header()
+        from ui.screens.speedy_patch import PatchBar
+        yield PatchBar()
 
         with Vertical(id="content"):
             # Repository selector + actions (top bar, no border — analog F2)
@@ -181,6 +221,9 @@ class RepositoryScreen(Screen):
                     id="repo-select",
                     prompt=t("select_prompt"),
                 )
+                yield Button(t("edit"), id="btn-edit")
+                yield Button(t("duplicate"), id="btn-dup")
+            with Horizontal(id="repo-operations"):
                 repo = self._get_selected_repo_from_list()
                 clone_label = t("clone") if (not repo or RepoManager(repo, self.app.paths.repos_dir, self.app.paths.backup_dir).is_git) else t("checkout")
                 clone_btn = Button(clone_label, id="btn-clone", variant="primary")
@@ -195,15 +238,13 @@ class RepositoryScreen(Screen):
                 clean_btn = Button(t("remove"), id="btn-clean", variant="error")
                 clean_btn.tooltip = "Remove the checked-out repository from disk"
                 yield clean_btn
-                yield Static("", classes="spacer")
-                yield Button(t("edit"), id="btn-edit")
-                yield Button(t("duplicate"), id="btn-dup")
-
             # Tab bar
             with Horizontal(id="repo-tab-bar"):
-                yield Static(" [b]S[/b]ummary ", id="repo-tab-summary", classes="tab-active")
+                yield Static(" [b]S[/b] "+t("s4_summary")+" ", id="repo-tab-summary", classes="tab-active")
                 yield Static(" [b]P[/b]atches ", id="repo-tab-patches", classes="tab-inactive")
-                yield Static(" [b]O[/b]utput ", id="repo-tab-output", classes="tab-inactive")
+                yield Static(" [b]O[/b] "+t("s4_output")+" ", id="repo-tab-output", classes="tab-inactive")
+
+
 
             with VerticalScroll(id="repo-scroll"):
                 # Status box — wraps a Static in its own VerticalScroll so
@@ -298,7 +339,9 @@ class RepositoryScreen(Screen):
 
     def on_click(self, event) -> None:
         widget_id = getattr(event.widget, "id", None)
-        if widget_id == "repo-tab-summary":
+        if widget_id == "speedy-open":
+            self.action_speedy()
+        elif widget_id == "repo-tab-summary":
             self._show_tab("summary")
         elif widget_id == "repo-tab-patches":
             self._show_tab("patches")
@@ -756,9 +799,16 @@ class RepositoryScreen(Screen):
             pass
 
     def _run_in_thread(self, func) -> None:
+        if getattr(self,"_building",False):
+            self.notify(t("s4_stop"),severity="warning")
+            return
+        self._building=True
         def wrapper():
-            func()
-            self.app.call_from_thread(self._full_refresh)
+            try:
+                func()
+            finally:
+                self._building=False
+                self.app.call_from_thread(self._full_refresh)
         thread = threading.Thread(target=wrapper, daemon=True)
         thread.start()
 

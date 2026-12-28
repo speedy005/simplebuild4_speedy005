@@ -151,8 +151,8 @@ def cli_build(args: list[str]) -> int:
 
 def cli_version() -> int:
     """Show version."""
-    from ui.header import _get_version
-    print(f"s4 {_get_version()}")
+    from pathlib import Path
+    print("s4", Path(__file__).with_name("VERSION").read_text().strip())
     return 0
 
 
@@ -216,9 +216,8 @@ if __name__ == "__main__":
             from mcp_server.server import main as mcp_main
             sys.exit(mcp_main(sys.argv[2:]))
         elif cmd == "update":
-            # Handled by shell wrapper
-            print("Use ./s4 update (handled by shell wrapper)")
-            sys.exit(0)
+            import os
+            os.execv(sys.executable,[sys.executable,"-IB",os.path.join(os.path.dirname(__file__),"s4_update.py"),*sys.argv[2:]])
         else:
             # Unknown command — launch GUI
             from app import main

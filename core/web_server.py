@@ -51,7 +51,8 @@ def _resolve_theme_colors(theme_name: str) -> dict[str, str]:
     """Resolve a Textual theme name to CSS color values."""
     try:
         from textual.theme import BUILTIN_THEMES
-        t = BUILTIN_THEMES.get(theme_name)
+        from ui.blue import blue
+        t = blue if theme_name == blue.name else BUILTIN_THEMES.get(theme_name)
         if not t:
             t = BUILTIN_THEMES.get("textual-dark")
     except Exception:

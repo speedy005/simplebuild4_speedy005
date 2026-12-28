@@ -357,8 +357,8 @@ Collapsible:focus-within > CollapsibleTitle {
 }
 
 .s-toggle-grid-3 {
-    grid-size: 3;
-    grid-columns: 1fr 1fr 1fr;
+    grid-size: 2;
+    grid-columns: 1fr 1fr;
     grid-gutter: 0;
     height: auto;
     margin: 0 0 0 2;
@@ -369,8 +369,10 @@ Collapsible:focus-within > CollapsibleTitle {
 }
 
 .s-toggle-label {
-    width: 30;
-    padding: 1 0;
+    width: 1fr;
+    padding: 0 0;
+    height: 3;
+    content-align: left middle;
 }
 
 #web-svc-buttons {
@@ -546,8 +548,10 @@ Collapsible:focus-within > CollapsibleTitle {
     padding: 1 0;
 }
 
+#repo-operations { height: 3; }
+#repo-operations Button { width: 1fr; min-width: 1; padding: 0; }
 #repo-select {
-    width: 30%;
+    width: 1fr;
 }
 
 #repo-bar Button {
@@ -879,3 +883,42 @@ TextArea#tc-editor:focus {
     min-width: 4;
     max-width: 4;
 }
+
+/* S4 navigation and keyboard focus */
+.textual-theme-s4-blue S4HeaderBar, .textual-theme-s4-blue S4HeaderVersion {
+    background: #123868;
+    color: #eef9ff;
+    text-style: bold;
+}
+.textual-theme-s4-blue .tab-inactive { background: #10243e; color: #b6d2f3; }
+.textual-theme-s4-blue .tab-active, .textual-theme-s4-blue #main-tab-bar .tab-active,
+.textual-theme-s4-blue OptionList > .option-list--option-highlighted,
+.textual-theme-s4-blue OptionList:focus > .option-list--option-highlighted,
+.textual-theme-s4-blue DataTable > .datatable--cursor,
+.textual-theme-s4-blue DataTable:focus > .datatable--cursor,
+.textual-theme-s4-blue ListView > ListItem.-highlight, .textual-theme-s4-blue Button:focus {
+    background: #82d6ff;
+    color: #071629;
+    text-style: bold;
+}
+.textual-theme-s4-blue Input:focus { border: tall #82d6ff; }
+.textual-theme-s4-blue FooterItem:hover { background: #164587; color: #ffffff; }
+
+/* Deep blue fields with a distinct caret, selection, and keyboard focus. */
+.textual-theme-s4-blue Input, .textual-theme-s4-blue SelectCurrent {
+    color: #f2f8ff;
+    background: #071a30;
+    border: tall #537ca5;
+}
+.textual-theme-s4-blue Input:focus, .textual-theme-s4-blue Select:focus SelectCurrent {
+    background: #103456;
+    color: #ffffff;
+    border: tall #70dbff;
+}
+.textual-theme-s4-blue Input > .input--placeholder { color: #a9c5e1; }
+.textual-theme-s4-blue Input > .input--selection { background: #96deff; color: #04152b; }
+.textual-theme-s4-blue Input > .input--cursor { background: #ffdc79; color: #071629; }
+.textual-theme-s4-blue Input.-invalid { border: tall #ff8c99; }
+.textual-theme-s4-blue RichLog { background: #071426; color: #edf6ff; }
+.textual-theme-s4-blue SpeedyPatchScreen .chosen { background: #165897; color: #ffffff; }
+.textual-theme-s4-blue SpeedyPatchScreen Button:focus { background: #82d6ff; color: #071629; }

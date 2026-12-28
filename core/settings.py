@@ -18,7 +18,7 @@ class Settings:
 
     # General
     language: str = "en"
-    theme: str = "textual-dark"    # Textual theme name (auto-saved)
+    theme: str = "s4-blue"    # Textual theme name (auto-saved)
     update_check: bool = True
     warn_unsaved_on_exit: bool = False  # Esc/F2 warn when a screen is dirty
     confirm_dangerous: bool = True     # require double-press for destructive actions
@@ -37,7 +37,7 @@ class Settings:
     last_toolchain: str = ""       # Last selected toolchain (auto-saved)
 
     # Repository
-    s4_url: str = "https://git.streamboard.info/common/simplebuild4.git"
+    s4_url: str = "https://github.com/speedy005/simplebuild4_speedy005.git"
 
     # Build
     compiler_opt: str = "-O2 -ggdb -pipe -ffunction-sections -fdata-sections -fomit-frame-pointer -fno-schedule-insns"
@@ -138,6 +138,7 @@ class Settings:
             "last_toolchain": self.last_toolchain,
             "language": self.language,
             "theme": self.theme,
+            "s4_theme_selected": True,
             "update_check": self.update_check,
             "warn_unsaved_on_exit": self.warn_unsaved_on_exit,
             "confirm_dangerous": self.confirm_dangerous,
@@ -207,6 +208,8 @@ class Settings:
             return cls()
         if not data:
             return cls()
+        if data.get("theme") == "textual-dark" and not data.get("s4_theme_selected"):
+            data["theme"] = "s4-blue"
         return cls(
             last_target=data.get("last_target", ""),
             last_repo=data.get("last_repo", ""),
@@ -214,13 +217,13 @@ class Settings:
             target_status_show_all=bool(data.get("target_status_show_all", False)),
             last_toolchain=data.get("last_toolchain", ""),
             language=data.get("language", "en"),
-            theme=data.get("theme", "textual-dark"),
+            theme=data.get("theme", "s4-blue"),
             update_check=data.get("update_check", True),
             warn_unsaved_on_exit=data.get("warn_unsaved_on_exit", False),
             confirm_dangerous=data.get("confirm_dangerous", True),
             ascii_mode=data.get("ascii_mode", False),
             auto_fix_stale_host_keys=data.get("auto_fix_stale_host_keys", False),
-            s4_url=data.get("s4_url", cls.s4_url),
+            s4_url=cls.s4_url,
             compiler_opt=data.get("compiler_opt", cls.compiler_opt),
             _max_cpus=data.get("max_cpus", 0),
             patch_webif=data.get("patch_webif", True),

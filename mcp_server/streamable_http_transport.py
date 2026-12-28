@@ -355,7 +355,7 @@ def serve(ctx: McpContext, host: str, port: int, root_path: str = "") -> int:
     sys.stderr.write(
         f"s4-mcp Streamable HTTP server listening on {host}:{port} "
         f"(endpoint: {proto}://{host}:{port}{root_path}/mcp, "
-        f"auth: {'on' if ctx.http_token else 'OFF \u2014 LOCALHOST ONLY!'}, "
+        f"auth: {'on' if ctx.http_token else 'OFF — LOCALHOST ONLY!'}, "
         f"tls: {'on' if use_tls else 'off'}{root_info})\n"
     )
 

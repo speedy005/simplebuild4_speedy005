@@ -183,69 +183,7 @@ def _handle_image_change() -> None:
 
 
 def _sync_to_target_sha() -> None:
-    """Reset /app to the SHA the user pinned via ``./s4 update``.
-
-    Docker's writable layer resets on ``docker rm && docker run``, so any
-    in-container update would be lost. To keep it persistent across
-    container recreations, the s4 update path writes the post-update HEAD
-    to ``/app/data/s4-target-sha`` (in the volume). On start:
-
-      - No pin file             → nothing to do, run image state
-      - Pin == HEAD             → already there, nothing to do
-      - Pin resolves to a commit → reset --hard to it (respects the user's
-        (locally or via fetch)     explicit choice, including downgrades
-                                   and sideways switches)
-      - Pin no longer resolves  → likely orphaned by a force-push, drop
-        anywhere                   the pin as unrecoverable
-
-    Bewusst KEIN ancestor check — der Pin ist die User-Absicht und
-    gewinnt, egal ob das Image weiter oder woanders ist. Image-Updates
-    (docker pull) werden vorher in :func:`_handle_image_change` behandelt,
-    das den Pin dann als überholt einstuft und löscht.
-    """
-    if not TARGET_SHA_FILE.exists():
-        return
-    target = _read_shafile(TARGET_SHA_FILE)
-    if not target:
-        return
-    if not (APP_ROOT / ".git").exists():
-        _log("pin present but /app has no .git — skipping sync")
-        return
-
-    head = _git("rev-parse", "HEAD", timeout=10)
-    if head.returncode != 0:
-        _log(f"[warn] cannot read HEAD ({head.stderr.strip()}) — running image state")
-        return
-    current = head.stdout.strip()
-    if current == target:
-        return
-
-    # Try to fetch — target may be a commit that landed AFTER the image
-    # was built. Fetch failure is not fatal: target might already be in
-    # the image's shipped .git.
-    fetch = _git("fetch", "--prune", "--tags", timeout=120)
-    if fetch.returncode != 0:
-        _log(f"[warn] fetch failed ({fetch.stderr.strip()}) — will try local objects only")
-
-    # Does the target commit exist locally (either from image or fetch)?
-    exists = _git("cat-file", "-e", f"{target}^{{commit}}", timeout=10)
-    if exists.returncode != 0:
-        _log(
-            f"[warn] pinned commit {target[:12]} not resolvable "
-            "(likely orphaned by a force-push) — dropping stale pin"
-        )
-        try:
-            TARGET_SHA_FILE.unlink()
-        except OSError:
-            pass
-        return
-
-    _log(f"pin {target[:12]} != HEAD {current[:12]} — syncing")
-    reset = _git("reset", "--hard", target, timeout=30)
-    if reset.returncode != 0:
-        _log(f"[warn] reset failed ({reset.stderr.strip()}) — running image state")
-        return
-    _log(f"synced to {target[:12]}")
+    _log("Using bundled S4 files. Rebuild the image to persist upgrades.")
 
 
 def _load_settings():

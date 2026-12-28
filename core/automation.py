@@ -953,48 +953,20 @@ def run_job(job_name: str, paths, settings, log: Optional[Callable[[str], None]]
             return True
         return _action_build(s)
 
-    def _refresh_libraries_yaml() -> bool:
-        """Pull only defaults/libraries.yaml from origin — no full s4
-        self-update. Keeps recipe/version info current without risking
-        a program update during an unattended automation run. The
-        working tree becomes dirty for this one file, but the normal
-        s4 self-update flow (`git checkout . && git reset --hard`)
-        cleans that up on the next manual update.
-        """
-        root = paths.root
-        target = root / "defaults" / "libraries.yaml"
-        if not (root / ".git").is_dir():
-            log("s4 is not a git repo — skipping libraries.yaml refresh")
-            return True
+    def _refresh_libraries_yaml():
+        import tempfile
+        from s4_update import ROOT, locked, plan
         try:
-            subprocess.run(
-                ["git", "fetch", "origin", "--quiet"], cwd=root,
-                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
-            )
-            head = subprocess.run(
-                ["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=root,
-                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15,
-            )
-            branch = (head.stdout or "").strip() or "main"
-            result = subprocess.run(
-                ["git", "show", f"origin/{branch}:defaults/libraries.yaml"], cwd=root,
-                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30,
-            )
-            if result.returncode != 0 or not result.stdout:
-                log("  libraries.yaml not available on remote — keeping local copy")
-                return True
-            remote_content = result.stdout
-            current = target.read_text(encoding="utf-8") if target.exists() else ""
-            if current == remote_content:
-                log("  libraries.yaml is up to date")
-                return True
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(remote_content, encoding="utf-8")
-            log("  libraries.yaml refreshed from origin")
-            return True
-        except Exception as e:
-            log(f"libraries.yaml refresh failed: {e}")
-            return True
+            with locked(ROOT) as store:
+                offer = plan(ROOT, store)
+            if offer and "defaults/libraries.yaml" in offer["changes"]:
+                cache = tempfile.TemporaryDirectory()
+                recipe = Path(cache.name) / "libraries.yaml"
+                recipe.write_bytes(offer["changes"]["defaults/libraries.yaml"])
+                return cache, recipe
+        except Exception as exc:
+            log(f"Using local library definitions ({exc})")
+        return None, paths.defaults_dir / "libraries.yaml"
 
     def _action_update_libs(s: JobConfig) -> bool:
         from core.toolchain import ToolchainRegistry, scan_libraries, check_library_updates
@@ -1003,7 +975,7 @@ def run_job(job_name: str, paths, settings, log: Optional[Callable[[str], None]]
         from core.target import Target
 
         log("Refreshing libraries.yaml from origin...")
-        _refresh_libraries_yaml()
+        cache_handle, recipe_path = _refresh_libraries_yaml()
 
         registry = ToolchainRegistry(
             defaults_path=paths.toolchains_defaults,
@@ -1012,7 +984,7 @@ def run_job(job_name: str, paths, settings, log: Optional[Callable[[str], None]]
         )
         registry.load()
         recipes = load_library_recipes(
-            paths.defaults_dir / "libraries.yaml",
+            recipe_path,
             paths.libraries_local,
         )
 
@@ -1131,7 +1103,7 @@ def run_job(job_name: str, paths, settings, log: Optional[Callable[[str], None]]
                     toolchain_sysroot=tc.sysroot,
                     toolchain_cflags=tc.cflags,
                     toolchain_ldflags=tc.ldflags,
-                    libraries_yaml=paths.defaults_dir / "libraries.yaml",
+                    libraries_yaml=recipe_path,
                     libraries_local=paths.libraries_local,
                     downloads_dir=paths.downloads_dir,
                     # logs_dir=None → no separate per-lib log file; the

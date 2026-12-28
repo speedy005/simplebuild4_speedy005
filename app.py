@@ -16,6 +16,8 @@ def main():
 
     paths = Paths.detect()
     app = S4App(paths=paths)
+    from ui.blue import splash
+    splash()
     app.run()
 
     # Stop web service subprocess if it was running

@@ -35,7 +35,6 @@ SWITCH_MAP = {
 }
 
 INPUT_MAP = {
-    "set-s4-url": "s4_url",
     "set-compiler-opt": "compiler_opt",
     "set-max-cpus": "max_cpus",
     "set-sign-cert": "sign_cert",
@@ -103,11 +102,8 @@ class SettingsScreen(Screen):
                     Select(options=available_languages(), value=s.language, id="set-language", prompt=t("select_prompt")),
                     classes="s-row-tall",
                 )
-                yield Horizontal(
-                    Static(f" {t('s4_update_url')}", classes="s-label"),
-                    Input(value=s.s4_url, id="set-s4-url"),
-                    classes="s-row",
-                )
+                from s4_update import PROJECT, BRANCH
+                yield Static(f" {t('s4_update_url')}   github.com/{PROJECT}   /   {BRANCH}",markup=False)
                 from textual.containers import Grid
                 # 3-column grid; yield order places existing toggles at
                 # their historical (col 1 / col 2) positions and drops

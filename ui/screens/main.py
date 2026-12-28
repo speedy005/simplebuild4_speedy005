@@ -18,7 +18,21 @@ from ui.screens.toolchains import S4DataTable
 
 
 class MainScreen(Screen):
+    def action_speedy(self, page="classic"):
+        if self.app._is_building():
+            self.notify(t("build_in_progress"), severity="warning")
+            return
+        from ui.screens.repository import RepositoryScreen
+        screen = RepositoryScreen()
+        self.app.push_screen(screen)
+        screen.call_after_refresh(screen.action_speedy, page)
+
+    def action_metadata(self):
+        self.action_speedy("spatch")
+
     BINDINGS = [
+        Binding("f8","speedy","Patch",show=False),
+        Binding("shift+f8","metadata","oscam.c / status.html",show=False),
         Binding("s", "tab_compact", "Summary", show=False),
         Binding("a", "tab_artifacts", show=False),
         Binding("o", "tab_log", "Output", show=False),
@@ -51,19 +65,21 @@ class MainScreen(Screen):
 
     def compose(self) -> ComposeResult:
         yield S4Header()
+        from ui.screens.speedy_patch import PatchBar
+        yield PatchBar()
 
         with Vertical(id="content"):
             # Target selector + build options
             with Horizontal(id="target-bar"):
-                yield Static("  Target:", classes="label")
+                yield Static("  " + t("s4_target") + ":", classes="label")
                 targets = self._load_targets()
                 yield Select(
-                    options=targets if targets else [("(no targets)", None)],
+                    options=targets if targets else [(t("s4_empty"), None)],
                     id="target-select",
                     prompt=t("select_prompt"),
                 )
                 yield Input(
-                    placeholder=t("ph_build_overrides"),
+                    placeholder=t("ph_build_overrides").split(",")[0],
                     id="build-opts",
                 )
                 yield Button(t("edit"), id="btn-edit")
@@ -71,9 +87,9 @@ class MainScreen(Screen):
 
             # Tabs
             with Horizontal(id="main-tab-bar"):
-                yield Static(" [b]S[/b]ummary ", id="main-tab-compact", classes="tab-active")
-                yield Static(" [b]A[/b]rtifacts ", id="main-tab-artifacts", classes="tab-inactive")
-                yield Static(" [b]O[/b]utput ", id="main-tab-log", classes="tab-inactive")
+                yield Static( " [b]S[/b] " + t("s4_summary") + " ", id="main-tab-compact", classes="tab-active")
+                yield Static( " [b]A[/b] " + t("s4_artifacts") + " ", id="main-tab-artifacts", classes="tab-inactive")
+                yield Static( " [b]O[/b] " + t("s4_output") + " ", id="main-tab-log", classes="tab-inactive")
 
             # Info panel — wraps a Static in its own VerticalScroll so the
             # box can cap at max-height and scroll when the all-targets
@@ -85,8 +101,8 @@ class MainScreen(Screen):
             info_box.tooltip = t("re_status_toggle_tt")
             with info_box:
                 yield Static(
-                    "  [bold]No target selected[/bold]\n"
-                    "  Create a new target to get started.",
+                    f"  [bold]{t('no_target_selected')}[/bold]\n"
+                    f"  {t('s4_first')}",
                     id="info-text",
                 )
 
@@ -190,11 +206,11 @@ class MainScreen(Screen):
         targets = Target.list_targets(paths.targets_dir)
         return [(name, str(path)) for name, path in targets]
 
-    @staticmethod
-    def _wrap_values(label: str, values: list[str], width: int = 120) -> str:
+    def _wrap_values(self, label: str, values: list[str], width: int = 120) -> str:
         """Format a label + values line, wrapping values to align under the first value."""
         if not values:
             return f"{label}none"
+        width = min(width, max(44,self.app.size.width-10))
         indent = " " * len(label)
         lines = []
         current = label
@@ -222,8 +238,8 @@ class MainScreen(Screen):
             target = self._current_selected_target()
             if target is None:
                 self.query_one("#info-text", Static).update(
-                    "  [bold]No target selected[/bold]\n"
-                    "  Create a new target to get started."
+                    f"  [bold]{t('no_target_selected')}[/bold]\n"
+                    f"  {t('s4_first')}"
                 )
             else:
                 self._update_info(target)
@@ -254,7 +270,7 @@ class MainScreen(Screen):
         """Render one line per target — same header shape as _update_info,
         with the selected target's line bolded."""
         from pathlib import Path
-        entries = self._load_targets()  # list of (label, path) or [("(no targets)", None)]
+        entries = self._load_targets()  # list of (label, path) or [(t("s4_empty"), None)]
         selected_value = None
         try:
             selected_value = self.query_one("#target-select", Select).value
@@ -271,7 +287,7 @@ class MainScreen(Screen):
             loaded.append((tgt, str(path) == str(selected_value)))
         if not loaded:
             self.query_one("#info-text", Static).update(
-                "  [dim]No targets configured.[/dim]"
+                f"  [dim]{t('s4_empty')}[/dim]"
             )
             return
         name_pad = max(len(t.name) for t, _ in loaded)
@@ -445,8 +461,16 @@ class MainScreen(Screen):
 
         self.query_one("#info-text", Static).update("\n".join(lines))
 
+    def on_resize(self, event):
+        if self.is_mounted and self.query("#build-opts"):
+            self.query_one("#build-opts").tooltip=t("ph_build_overrides")
+            self.query_one("#target-select").styles.width="22%" if event.size.width < 94 else "30%"
+            self.query_one("#info").styles.margin=(0,0) if event.size.height < 30 else (1,0)
+
     def on_screen_resume(self) -> None:
         """Refresh target list and translations when returning from another screen."""
+        if hasattr(self, "brand"):
+            self.brand.refresh()
         # Update translated widgets (language may have changed in settings)
         try:
             self.query_one("#info", VerticalScroll).border_title = t("settings_title")
@@ -607,7 +631,7 @@ class MainScreen(Screen):
         clear_transient_warnings()
         sel = self.query_one("#target-select", Select)
         targets = self._load_targets()
-        sel.set_options(targets if targets else [("(no targets)", None)])
+        sel.set_options(targets if targets else [(t("s4_empty"), None)])
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         from ui.screens.target_edit import TargetEditScreen
@@ -656,8 +680,8 @@ class MainScreen(Screen):
         path.unlink(missing_ok=True)
         self._refresh_targets()
         self.query_one("#info-text", Static).update(
-            "  [bold]No target selected[/bold]\n"
-            "  Create a new target to get started."
+            f"  [bold]{t('no_target_selected')}[/bold]\n"
+            f"  {t('s4_first')}"
         )
         self.notify(t("target_deleted", name=target.name), severity="warning")
 

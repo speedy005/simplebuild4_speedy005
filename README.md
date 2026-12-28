@@ -1,427 +1,265 @@
-# SimpleBuild4 (s4): cross-compilation build system for oscam
+![SimpleBuild 4 · OSCam Build Tool · speedy005](speedy_s4_banner.png)
 
-[![GitLab Last Commit](https://img.shields.io/gitlab/last-commit/19?gitlab_url=https%3A%2F%2Fgit.streamboard.info&style=for-the-badge)](https://git.streamboard.info/common/simplebuild4/-/commits/master)
-[![GitLab Tag](https://img.shields.io/gitlab/v/tag/19?gitlab_url=https%3A%2F%2Fgit.streamboard.info&style=for-the-badge)](https://git.streamboard.info/common/simplebuild4/-/tags)
-[![GitLab License](https://img.shields.io/gitlab/license/19?gitlab_url=https%3A%2F%2Fgit.streamboard.info&style=for-the-badge)](https://git.streamboard.info/common/simplebuild4/-/blob/master/COPYING)
-[![Wiki](https://img.shields.io/badge/wiki-docs-informational?style=for-the-badge)](https://git.streamboard.info/common/simplebuild4/-/wikis/home)
+<p align="center">
+  <a href="https://github.com/speedy005/simplebuild4_speedy005"><img alt="GitHub repository" src="https://img.shields.io/badge/GitHub-speedy005-101e36?logo=github"></a>
+  <a href="https://github.com/speedy005/simplebuild4_speedy005/tree/master"><img alt="Branch master" src="https://img.shields.io/badge/branch-master-1467c7?logo=git&logoColor=white"></a>
+  <img alt="Version 2026.12.1" src="https://img.shields.io/badge/S4-2026.12.1-007ac2">
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-20558e?logo=python&logoColor=white">
+  <a href="COPYING"><img alt="GPL v3" src="https://img.shields.io/badge/license-GPLv3-125995"></a>
+</p>
 
+<!-- s4-release 2026.12.1 -->
+# SimpleBuild4 · 2026.12.1
 
-## Overview
+**[English](#english) · [Deutsch](#deutsch) · [Downloads](#downloads) · [Screenshots](#screenshots) · [Changelog](CHANGELOG.md) · [Credits](#credits)**
 
-s4 builds oscam for arbitrary platforms. The build process is controlled
-by four **core pillars** plus optional extensions that automate and
-expose builds to the outside world:
+## Downloads
 
-```
-Core:
+| 2026.12.1 | English | Deutsch |
+| --- | --- | --- |
+| [FULL ZIP][full] | Complete installation for an empty directory | Vollständige Installation in einem leeren Ordner |
+| [UPDATE ZIP][update] | Checked upgrade for a supported installation | Geprüfter Wechsel von einem unterstützten Stand |
+| [SHA-256][sums] | Checksums for both archives | Prüfsummen für beide Archive |
 
-  Settings ─── global settings (compiler flags, signing, QEMU,
-      │       service config, theme)
-  Repositories ─── oscam source code (git/svn repos with backup/restore)
-      │
-  Toolchains ─── cross-compilers + libraries
-      │        (catalog + self-build + customize)
-  Targets ─── build configurations + deployment
-             (repos + toolchains + options + SSH upload)
+The links point to the [versioned GitHub release][release] and only work after publication. Before publication use the three local files in the release manager.
 
-Extensions (optional):
+Die Links führen zum [GitHub-Release][release] und funktionieren erst nach Veröffentlichung. Vorher liegen alle drei Dateien im Release Manager unter `Releases/2026.12.1/`.
 
-  Automation (F7) ──── cron-style / triggered target builds
-  Web Service   ────── full Textual TUI in the browser over HTTP(S)
-  MCP Server    ────── tool surface for LLM clients
-                       (Claude Desktop / Claude.ai / custom agents)
-```
+[full]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.1/Simplebuild4-2026.12.1-FULL.zip
+[update]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.1/Simplebuild4-2026.12.1-UPDATE.zip
+[sums]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.1/Simplebuild4-2026.12.1-SHA256SUMS.txt
+[release]: https://github.com/speedy005/simplebuild4_speedy005/releases/tag/v2026.12.1
 
-## Settings (F1)
+## Screenshots
 
-Global application settings in `data/settings.yaml`. Apply to all builds:
+**SIXEL · Startup and fixed left margin / Start und feste linke Leiste**
 
-- **Compiler**: base flags (`-O2 -ggdb ...`), max CPUs
-- **Signing**: X.509 certificate + private key for binary signing
-- **QEMU**: smoke test after cross-build (expected output, timeout)
-- **Update**: s4 URL, update check at startup
-- **Theme**: color scheme (persistent)
-- **Language**: UI language (prepared)
+![SIXEL startup image](docs/startup.png) ![SIXEL menu image](docs/margin.png)
 
-Settings are **not stored per target** — they apply globally.
+The original RGBA icon keeps its alpha channel. SIXEL leaves pixels outside the hexagon untouched. Both images were decoded from S4 terminal output in a WSL pseudo-terminal test. The Textual captures below show the ASCII fallback.
 
-*→ [Wiki: Settings](https://git.streamboard.info/common/simplebuild4/-/wikis/core/settings)*
+Das Original-PNG behält seinen Alphakanal. SIXEL lässt die Bildpunkte außerhalb des Sechsecks unberührt. Beide Bilder stammen aus der dekodierten Terminalausgabe im WSL-Pseudoterminal. Die folgenden Textual-Aufnahmen zeigen den ASCII-Ersatz.
 
-## Repositories (F3)
+**Native target · Natives Bauziel**  
+![Blue S4 summary with the native target selected](docs/overview.png)
 
-oscam source code management in `data/repos.yaml`:
+<details>
+<summary><b>CLASSIC / COMPARE</b> · Git sources and commit selection / Quellen und Commit-Auswahl</summary>
 
-- Each repo has: **Name**, **URL** (git/svn), **Branch**, **Clone Depth**
-- Default: `https://git.streamboard.info/common/oscam.git`
-- Repos are cloned to `data/repos/oscam-<name>/`
-- **Backup/Restore**: after each clone/update, a tar.gz backup is created (`data/backups/`). Before the build, the backup is extracted → guarantees a clean state.
-- Multiple repos possible (e.g. different oscam forks)
-- A target references one or more repos as "Sources"
+![S4 patch author, GitHub project, branch and optional revision](docs/patches.png)
+</details>
 
-*→ [Wiki: Repositories](https://git.streamboard.info/common/simplebuild4/-/wikis/core/repositories)*
+<details>
+<summary><b>SPATCH</b> · Build labels and timing / Build-Texte und Zeitpunkt</summary>
 
-## Toolchains (F4)
+![Metadaten für oscam.c und status.html mit Zeitsteuerung](docs/metadata.png)
+</details>
 
-Cross-compilers and libraries. Two independent YAML sources:
-
-### Registry
-
-```
-defaults/toolchains.yaml    ← shipped catalog (80+ toolchains), read-only
-data/toolchains.local.yaml  ← local entries + installed toolchains
-```
-
-- **Catalog** (defaults): prebuilt toolchains by categories (Common, STB, Android, OpenWrt, Router, NAS, Mini PC, TV, Legacy)
-- **Local** (local): user-defined toolchains with custom categories
-- **Override**: local entry with same name replaces catalog entry
-- **Install**: catalog toolchain is downloaded → entry copied to local yaml → directory in `data/toolchains/<name>/`
-- **Remove**: only delete directory, YAML entry remains
-- **Native**: system compiler is automatically detected and registered as symlinks in `data/toolchains/native/`
-
-### Toolchain Properties
-
-Each toolchain defines:
-- Compiler: prefix, sysroot, arch
-- Build defaults: cc_opts, cflags, ldflags, make_vars
-- Download: url, checksum, strip_components
-- Category: for UI grouping
-
-*→ [Wiki: Toolchains](https://git.streamboard.info/common/simplebuild4/-/wikis/core/toolchains)*
-
-### Libraries
-
-Libraries (OpenSSL, libusb, pcsclite, ccid, libdvbcsa, zlib, libcurl) are built per toolchain in its sysroot:
-
-```
-defaults/libraries.yaml      ← shipped recipes, read-only
-data/libraries.local.yaml    ← user overrides (same name replaces)
-```
+Captured from the running Textual interface using an isolated example configuration. Die Aufnahmen zeigen die laufende Textual-Oberfläche mit einer getrennten Beispielkonfiguration.
 
-- Each library has variants (versions) with configure/make/install commands
-- C11 check: variants requiring C11 are filtered out for older compilers
-- Dependency sorting: libraries are built in the correct order (e.g. zlib → OpenSSL → libcurl)
-- Download cache: `data/downloads/` — downloaded once, reused
-- Toolchain check (Check Button): shows compiler info, sysroot, headers, libraries with versions
-
-*→ [Wiki: Toolchain Libraries](https://git.streamboard.info/common/simplebuild4/-/wikis/core/toolchains-libraries)*
-
-### Self-Build & Customize
-
-Some catalog entries are **templates** for three builder backends instead
-of direct tarball downloads:
-
-- **crosstool-NG** — full cross-compiler build from upstream sources
-- **OE-SDK** — Yocto/OpenEmbedded SDK extraction + wrapping
-- **Android NDK** — NDK-based toolchain for Android targets
-
-**F5 Build** on a selected template starts the build and produces a
-fresh toolchain in `data/toolchains/<name>/`. If an install already
-exists under that name, F5 requires a double-press to confirm overwrite.
-
-**F6 Customize** opens the builder's interactive configurator:
-
-- crosstool-NG / freetz-ng → `menuconfig` (TUI suspends, configurator
-  runs in the full terminal, changes persist back into the template)
-- OE-SDK → form-based modal for BSP / machine tweaks
-- Android NDK → not customizable (NDK archive is self-contained)
-
-*→ [Wiki: Self-Build](https://git.streamboard.info/common/simplebuild4/-/wikis/core/toolchains-self-build) · [Customize](https://git.streamboard.info/common/simplebuild4/-/wikis/core/toolchains-customize)*
-
-## Targets (F2 Main Screen)
-
-A target is a **complete build configuration** in `data/targets/<name>.yaml`:
-
-### Structure
-
-```yaml
-name: pulse4kmini
-description: Pulse 4K Mini Build
-sources:                          # ← which repos
-  - name: default
-    update_before_build: true
-    patch_before_build: true
-    patches: [oscam-emu.patch]
-toolchains:                       # ← which toolchains
-  - name: cortexa15hf_oealliance_6.0
-    cc_opts: ""                   # override per toolchain
-    cflags: ""
-    ldflags: ""
-build:                            # ← oscam options
-  modules: [WEBIF, WITH_SSL, ...]
-  protocols: [MODULE_CCCAM, ...]
-  readers: [READER_NAGRA, ...]
-  card_readers: [CARDREADER_PHOENIX, ...]
-  use_libcrypto: true
-  use_ssl: true
-  use_compress: true
-  compress_level: --lzma
-  upx_binary: ""
-  build_system: make
-  confdir: /etc/tuxbox/config
-deployment:                       # ← SSH upload after build
-  - name: office
-    enabled: true
-    source: default
-    toolchain: cortexa15hf_oealliance_6.0
-    host: 192.168.1.100
-    user: root
-    port: 22
-    key: ""                       # path to SSH private key (optional)
-    target_path: /usr/bin/oscam
-    pre_cmd: "systemctl stop oscam"
-    post_cmd: "systemctl start oscam"
-```
+## English
 
-### Interaction
+SimpleBuild4 brings the OSCam source, toolchain and build target together in one terminal. Select a target, inspect its options, build it and review the log without leaving S4.
 
-A target combines:
-1. **Sources** (1..n repos) — which oscam source code, with which patches
-2. **Toolchains** (1..n) — for which platforms, with optional flag overrides
-3. **Build options** — oscam modules/protocols/readers/card readers + USE_FLAGS
-4. **Build system** — make or cmake
+| What's new | Where to find it |
+| --- | --- |
+| Blue theme, keyboard focus and compact function keys | **Ctrl+P** → theme → **s4-blue** |
+| Summary, artifacts and output | **S**, **A**, **O** on the main screen |
+| Two Git patch generators and an independent patch check | **F8** |
+| Configurable C and WebIF build labels | **F8** → **SPATCH** |
+| Version check, verified backup and rollback | Click the header version or use the commands below |
 
-The build produces: `Sources × Toolchains` binaries.
+The S4 interface includes English, German and Italian. The patch panel offers ten languages. Select a language, save and reopen the panel.
 
-*→ [Wiki: Targets](https://git.streamboard.info/common/simplebuild4/-/wikis/core/targets) · [Build Options](https://git.streamboard.info/common/simplebuild4/-/wikis/core/targets-build-options)*
+### Install on Linux or Windows with WSL
 
-### Build Overrides
-
-In addition to the stored target options, overrides can be provided at runtime:
-- **GUI**: textbox next to the target dropdown
-- **CLI**: `./s4 build <target> USE_SSL USE_PCSC_off`
-
-Format: `OPTION` enables, `OPTION_off` disables. Affects PHASE 3 (config.sh) and PHASE 4 (USE_FLAGS).
-
-*→ [Wiki: Build Overrides](https://git.streamboard.info/common/simplebuild4/-/wikis/core/targets-overrides)*
-
-### Deployment
-
-After a successful build, each enabled deployment entry copies the binary
-to the target host via SSH (PHASE 5):
-
-1. Match the entry's `source` + `toolchain` against the build matrix
-2. Run `pre_cmd` on the remote (e.g. stop the running oscam)
-3. `scp` the binary to `target_path`
-4. Run `post_cmd` on the remote (e.g. restart the service)
-
-Authentication: an SSH `key` path takes priority; falls back to password
-auth via `sshpass` when `password` (encrypted in the YAML) is set.
-A separate `su_password` can be configured for deployments that need
-`su -c` wrapping for commands normally requiring root.
-
-*→ [Wiki: Deployment](https://git.streamboard.info/common/simplebuild4/-/wikis/core/targets-deployment) · [Workflow: Configure Deployment](https://git.streamboard.info/common/simplebuild4/-/wikis/workflows/configure-deployment)*
-
-## Build Pipeline
-
-```
-PHASE 1: Prepare Repository
-  └─ restore from backup → git pull → new backup
-
-PHASE 2: Apply Patches
-  └─ git apply → WebIF patch info
-
-PHASE 3: Configure oscam
-  └─ config.sh: restore → disable all → enable selected → overrides
-
-PHASE 4: Build (per Source × Toolchain)
-  └─ distclean → make/cmake → post-build (delete .debug, save list_smargo)
-  └─ QEMU smoke test (optional)
-
-PHASE 5: Deploy (per enabled deployment entry)
-  └─ match source × toolchain → pre_cmd → scp → post_cmd
-```
-
-### Build Output
-
-- Binaries: `data/binaries/oscam-<vcs><rev>@<commit>-<repo>-<toolchain>-<features>-<linking>`
-- Logs: `data/logs/<timestamp>.<target>.build-<make|cmake>.log`
-- Colored output in GUI (s3-style: BUILD/LINK/STRIP/SIGN/UPX labels)
-- Logfile contains everything unfiltered
-
-*→ [Wiki: First oscam Build](https://git.streamboard.info/common/simplebuild4/-/wikis/workflows/first-oscam-build)*
-
-## Services
-
-Optional long-running helpers that s4 can install as systemd units
-alongside the TUI. All three are configured in F1 Settings; install /
-start / stop runs via a setup modal that shells out through `sudo -n`
-with a minimal sudoers template (whitelisted `systemctl` and `tee`
-invocations only — no free-form shell).
-
-### Web Service
-
-Serves the complete Textual TUI in the browser over HTTP / HTTPS via
-textual-serve — the same app, the same screens, the same keyboard
-shortcuts. Useful when s4 runs on a headless build host and you want
-the full interface from your laptop or phone on the LAN.
-
-- Config: `web_host`, `web_port`, `web_dns_name`, `web_ssl`,
-  `web_ssl_cert`, `web_ssl_key`, optional basic-auth via
-  `web_auth_user` + `web_auth_password` (encrypted at rest)
-- Systemd unit: `s4-web.service`, installed from F1 → *Setup*
-- Live public URL is shown in the collapsible section title for quick
-  copy-paste
-
-*→ [Wiki: Web Service](https://git.streamboard.info/common/simplebuild4/-/wikis/extensions/web-service)*
-
-### MCP Server
-
-Model Context Protocol server that exposes s4's state and controls to
-LLM clients (Claude Desktop, Claude.ai connectors, custom agents).
-
-CLI:
+Use a regular Linux account. You need Python 3.10 or later with venv, Git, unzip, SHA-256 tools and a compiler with Make. Additional build dependencies depend on the target. On Windows open an installed WSL distribution. Put the three files together and change to that directory. For a Windows download folder use `cd /mnt/c/Users/YOUR_NAME/Downloads`. Run the following in Linux or WSL.
 
 ```bash
-./s4 mcp                       # stdio transport — spawn from an MCP client
-./s4 mcp --transport http      # Streamable HTTP (spec 2025-03-26, POST /mcp)
-./s4 mcp --transport sse       # legacy HTTP+SSE (spec 2024-11-05, /sse + /messages/)
-./s4 mcp --http                # legacy alias for --transport sse
-    [--host 0.0.0.0]
-    [--port 8181]
-    [--token SECRET]           # Bearer auth (empty = anonymous, localhost-only)
-    [--allow-actions]          # enable writable tools (build / install / …)
-    [--root-path /s4-mcp]      # reverse-proxy URL prefix
-    [--ssl-cert … --ssl-key …]
+sha256sum -c Simplebuild4-2026.12.1-SHA256SUMS.txt &&
+mkdir "$HOME/simplebuild4" &&
+unzip -q Simplebuild4-2026.12.1-FULL.zip -d "$HOME/simplebuild4" &&
+cd "$HOME/simplebuild4" &&
+python3 -m venv .venv &&
+. .venv/bin/activate &&
+python -m pip install 'textual>=5' 'PyYAML>=6' &&
+chmod +x s4 &&
+./s4 version &&
+./s4
 ```
 
-Default transport for new installs is **Streamable HTTP** (`--transport http`).
-Pick the endpoint based on your client:
+Check the checksum list against a trusted copy. The installer commands stop if the directory already exists. On later starts activate the environment again with `. .venv/bin/activate`. The launcher can install missing dependencies. Review it before use.
 
-* Streamable HTTP → `https://host/s4-mcp/mcp`
-* Legacy SSE    → `https://host/s4-mcp/sse`
+### Build a native target
 
-Env var `S4_MCP_ROOT_PATH` overrides `--root-path`. Behind an Apache /
-nginx reverse proxy, setting `X-Forwarded-Prefix` in the proxy config is
-enough — s4 picks the prefix up automatically via the ASGI
-`root_path`, no extra CLI flag needed.
+1. Open **F3**. Configure the repository, select its branch and clone it. Keep a separate build checkout. Build options that clean or update a repository can remove local edits.
+2. Open **F2** and configure the target with that source and the **native** toolchain. Review module choices, library dependencies, updates, patches and deployment options. Save the target.
+3. Select it on the main screen. **F5** starts the build. Inspect **O** for diagnostics and **A** for artifacts. The standard output directory is `data/binaries/`.
 
-**Security policy** (`mcp_server/tools/`):
+For a saved target named `native`, the equivalent commands are:
 
-- Read-only tools always available — repository/target/toolchain/log inspection; wiki documentation browsing (`list_wiki_pages`, `get_wiki_page`)
-- Write tools require `--allow-actions` / `mcp_allow_actions: true`
-- Credential fields (repo `auth_pass`, deployment `password` /
-  `su_password`, bearer tokens, signing key) are **TUI-only** — cannot
-  be set or read through MCP
-- Service knobs (`mcp_*`, `web_*`) are also TUI-only — prevents MCP
-  self-escalation
-- Deployment secrets survive `update_target` calls (matched by `name`
-  with a fallback to `host:user`)
-
-**F1 Test button** spawns `@modelcontextprotocol/inspector` against the
-running local service for interactive tool exploration (Web UI or CLI
-`tools/list`). If Node.js is missing, the modal offers a user-local
-install into `$XDG_DATA_HOME/simplebuild4/node/` — no sudo, ~22 MB
-download, fully reversible with `rm -rf`.
-
-*→ [Wiki: MCP Server](https://git.streamboard.info/common/simplebuild4/-/wikis/extensions/mcp-server) · [Clients](https://git.streamboard.info/common/simplebuild4/-/wikis/extensions/mcp-clients) · [Security](https://git.streamboard.info/common/simplebuild4/-/wikis/extensions/mcp-security) · [Reverse Proxy](https://git.streamboard.info/common/simplebuild4/-/wikis/extensions/mcp-reverse-proxy) · [Inspector](https://git.streamboard.info/common/simplebuild4/-/wikis/extensions/mcp-inspector)*
-
-### Automation (F7)
-
-Scheduled / triggered build jobs defined in `data/automation.yaml`. Each
-job:
-
-- Selects a target, optional runtime overrides
-- Runs on a cron-style schedule or on demand via *Run*
-- Persists state (last run, status, pid) in
-  `data/automation.state.yaml`
-- Writes per-job logs under `data/logs/automation/`
-
-Useful for nightly full-matrix rebuilds, triggered deployments, or
-keeping a CI-style workflow close to the build bench.
-
-*→ [Wiki: Automation](https://git.streamboard.info/common/simplebuild4/-/wikis/extensions/automation) · [Workflow: Schedule Nightly Builds](https://git.streamboard.info/common/simplebuild4/-/wikis/workflows/schedule-nightly-builds)*
-
-## Data Flow
-
-```
-                    ┌─────────────┐
-                    │  Settings   │ global flags, signing, QEMU,
-                    └──────┬──────┘ web / mcp service config
-                           │
-┌──────────────┐    ┌──────┴──────┐    ┌──────────────┐
-│ Repositories │───→│   Target    │←───│  Toolchains  │
-│  (Sources)   │    │ (Build-Cfg) │    │ (Compiler +  │
-│              │    │             │    │  Libraries)  │
-└──────────────┘    └──────┬──────┘    └──────────────┘
-                           │
-                    ┌──────┴──────┐    ┌──────────────┐
-                    │ BuildEngine │◀───│  Automation  │ F7 scheduled
-                    │ PHASE 1-5   │    │   (cron)     │    / triggered
-                    └──────┬──────┘    └──────────────┘
-                           │
-              ┌────────────┼────────────┐
-              ▼            ▼            ▼
-       ┌───────────┐ ┌──────────┐ ┌────────────┐
-       │ Binaries  │ │   Logs   │ │ Deployment │ PHASE 5
-       │           │ │          │ │  (SSH scp) │
-       └───────────┘ └─────┬────┘ └────────────┘
-                           │
-                     ┌─────┴──────┐
-                     │  Services  │ Web / MCP expose logs + state
-                     │ (optional) │ to browsers / LLM clients
-                     └────────────┘
+```bash
+./s4 targets
+./s4 build native --make
 ```
 
-## Filesystem
+### Create and verify a patch
 
+Use [speedy005/oscam-git](https://github.com/speedy005/oscam-git) as the S4 source. Its configured URL and Git origin must agree. Use **F8** from the main menu or the repository screen. Choose **CLASSIC** or **COMPARE**, enter the author and select **Create patch**. Tab and Shift+Tab move between controls.
+
+| Method | Base | Target |
+| --- | --- | --- |
+| **CLASSIC** | Local HEAD checked against the source repository | GitHub owner/project and branch. Use the latest commit or a full 40-digit hexadecimal commit reachable from that branch. |
+| **COMPARE** | Local HEAD must equal the current source master | `speedy005/oscam-emu-new` on master. Top-level `.github`, `.gitlab` and `emu` are excluded. |
+
+S4 reconstructs the target tree in a separate Git index, checks reverse applicability and tests the patch against the local checkout. A changed output has a hash-verified backup. No differences leave the old patch in place.
+
+Review `data/patches/oscam-emu.patch` and select **Check patch**. Generated patches include the base and target commit, tree ID and SHA-256 checks. Creating a patch leaves the checkout unchanged. To apply it, return to **F3**, open **Patches**, select the intended file and press **F5**. Review the diff before building.
+
+**Source selection.** If the current source is unrelated, F8 selects the sole configured speedy005/oscam-git checkout. Use F3 to clone it if missing. The existing Streamboard checkout and saved targets stay separate. To build the patched sources, select the same repository in the target. Git updates of S4 require the installed manifest in the history of the S4 master branch.
+
+### SPATCH and build metadata
+
+Choose **SPATCH** under **F8** or open **Shift+F8** directly. **Apply metadata** writes the displayed values now. **Save** stores the form for that repository in `data/oscam-<name>.speedy.json`. The default is manual. You can apply after checkout or after successful repository patching, or skip the next checkout once.
+
+- `oscam.c` displays the CAM name, C build text and target information. Automatic builds with an active metadata block use the selected toolchain, compiler options and recorded library versions.
+- `webif/status/status.html` shows the escaped blue build label immediately before **Commit**.
+- Both files are backed up in `data/backups/spatch-…/`. Missing or ambiguous markers stop the edit. If a patch touches the same lines, start clean and choose the timing after patching.
+
+### Updates and recovery
+
+The S4 updater uses [speedy005/simplebuild4_speedy005](https://github.com/speedy005/simplebuild4_speedy005) on **master** independently of the OSCam source. Startup checks are enabled by default. **U** opens a reported update. Review the version, commit and file count. Cancel is selected initially.
+
+```bash
+./s4 update --check
+./s4 update
 ```
-simplebuild4/
-├── s4                        Shell launcher (Python check, self-update)
-├── s4.py                     entry point (GUI + CLI)
-├── app.py                    main() → S4App
-├── defaults/                 shipped configs (read-only, versioned)
-│   ├── toolchains.yaml       toolchain catalog
-│   ├── libraries.yaml        library build recipes
-│   └── native.yaml           default target
-├── support/
-│   └── stapi/                STAPI libraries (proprietary)
-├── core/                     business logic
-│   ├── builder.py            build engine (PHASE 1-5, make+cmake)
-│   ├── toolchain.py          toolchain registry + library check
-│   ├── lib_builder.py        library build engine
-│   ├── target.py             target dataclass
-│   ├── repo.py               repository management + backup/restore
-│   ├── oscam_config.py       config.sh interface
-│   ├── settings.py           app settings
-│   └── paths.py              path registry
-├── ui/                       textual TUI
-│   ├── app.py                S4App + keyboard help
-│   ├── header.py             header (version)
-│   ├── footer.py             footer (F-keys)
-│   ├── commands.py           command palette entries
-│   ├── theme.tcss            CSS styling
-│   └── screens/              screen modules
-│       ├── main.py                  F2 targets + build
-│       ├── settings.py              F1 settings
-│       ├── repository.py            F3 repositories
-│       ├── target_edit.py           target editor (4 tabs)
-│       ├── toolchains.py            F4 toolchains + libraries
-│       ├── automation.py            F7 automation jobs
-│       ├── web_service_modal.py     Web Service setup
-│       ├── mcp_service_modal.py     MCP Server setup
-│       └── mcp_inspector_modal.py   MCP Inspector launcher
-├── mcp_server/               MCP server (SSE + stdio transports)
-│   ├── server.py             entry point (./s4 mcp …)
-│   ├── http_transport.py     SSE + ForwardedPrefixMiddleware
-│   └── tools/                tool dispatcher (repos, targets, builds,
-│                             toolchains, settings, automation, …)
-└── data/                     user data (not version controlled)
-    ├── settings.yaml            s4 settings configuration
-    ├── repos.yaml               s4 repositories configuration
-    ├── toolchains.local.yaml    s4 local toolchains configuration
-    ├── libraries.local.yaml     s4 local libraries build recipes
-    ├── automation.yaml          F7 automation job definitions
-    ├── automation.state.yaml    F7 per-job runtime state
-    ├── targets/                 target YAML files
-    ├── repos/                   cloned repositories
-    ├── backups/                 repo tar.gz backups
-    ├── toolchains/              installed toolchains
-    ├── binaries/                built oscam binaries
-    ├── downloads/               cached downloads
-    ├── logs/                    build + update logs
-    │   └── automation/          F7 per-job logs
-    ├── mcp/                     s4-mcp.env (service token, host/port)
-    ├── web/                     s4-web.env (service config)
-    ├── patches/                 patch files
-    └── bin/                     custom tool symlinks (upx)
+
+Stop other instances and jobs first. Back up the entire installation including `data/`. Confirm the CLI prompt with `UPDATE` followed by a space and the offered version. Restart manually. S4 checks the project, branch, version, paths and SHA-256 manifest. Local edits to managed files, new path collisions and downgrades stop the update. Checksums check integrity. They do not authenticate the publisher.
+
+For the first upgrade from the original S4 source, extract UPDATE **outside** the installation. For the older WSL baseline extract FULL instead. Later UPDATE archives contain only the differences from the previous release. Run `./s4 update --package /path/to/extracted-update` from the installed S4 to apply them. Run the following from the extracted directory, replacing the example path.
+
+```bash
+python3 -IB s4_update.py --install-to /path/to/installed-s4 --check
+python3 -IB s4_update.py --install-to /path/to/installed-s4
 ```
+
+Keep `.s4-updates/`. Use `./s4 update --rollback` to undo the last completed update or `./s4 update --recover` after interruption. Confirm with `RESTORE`. If the launcher is unavailable, use the extracted updater with `--install-to` and `--recover`. Git metadata stays untouched. Avoid mixing this updater with manual pulls in the installation.
+
+## Deutsch
+
+SimpleBuild4 verbindet OSCam-Quelle, Toolchain und Bauziel im Terminal. Du kannst Einstellungen prüfen, einen Build starten und die Ergebnisse direkt in S4 ansehen.
+
+| Neu in S4 | Bedienung |
+| --- | --- |
+| Blaues Farbschema, sichtbarer Fokus und kompakte Funktionstasten | **Strg+P** → Farbschema → **s4-blue** |
+| Übersicht, Ergebnisse und Ausgabe | **S**, **A**, **O** im Hauptfenster |
+| Zwei Git-Patchverfahren und separate Patchprüfung | **F8** |
+| Konfigurierbare Build-Texte für C und WebIF | **F8** → **SPATCH** |
+| Versionsprüfung, Sicherung und Rollback | Versionsnummer anklicken oder die Befehle unten verwenden |
+
+Die S4-Oberfläche enthält Deutsch, Englisch und Italienisch. Im Patchfenster kannst du aus zehn Sprachen wählen. Speichere die Auswahl und öffne das Fenster erneut.
+
+### Installation unter Linux und Windows mit WSL
+
+Verwende ein normales Linux-Benutzerkonto. Benötigt werden Python ab 3.10 mit venv, Git, unzip, SHA-256-Werkzeuge, ein Compiler und Make. Weitere Abhängigkeiten richten sich nach dem Ziel. Unter Windows eine eingerichtete WSL-Distribution öffnen. Die drei Dateien im gleichen Ordner ablegen und dorthin wechseln, etwa mit `cd /mnt/c/Users/DEIN_NAME/Downloads`.
+
+Vergleiche die Prüfsummenliste mit einer vertrauenswürdigen Kopie. Die folgende Befehlsfolge arbeitet in Linux oder WSL und stoppt, wenn der Zielordner bereits existiert.
+
+```bash
+sha256sum -c Simplebuild4-2026.12.1-SHA256SUMS.txt &&
+mkdir "$HOME/simplebuild4" &&
+unzip -q Simplebuild4-2026.12.1-FULL.zip -d "$HOME/simplebuild4" &&
+cd "$HOME/simplebuild4" &&
+python3 -m venv .venv &&
+. .venv/bin/activate &&
+python -m pip install 'textual>=5' 'PyYAML>=6' &&
+chmod +x s4 &&
+./s4 version &&
+./s4
+```
+
+Bei späteren Starts im Programmordner die Umgebung mit `. .venv/bin/activate` aktivieren. Das Startskript kann fehlende Abhängigkeiten installieren. Vorher prüfen.
+
+### Natives Ziel bauen
+
+1. Mit **F3** das Repository einrichten. Branch wählen und Quelle klonen. Verwende einen eigenen Build-Ordner. Bereinigung und Aktualisierung können lokale Änderungen verwerfen.
+2. Mit **F2** das Bauziel öffnen und die Quelle sowie die Toolchain **native** wählen. Module, Bibliotheken, Updates, Patches und Übertragungseinstellungen prüfen. Ziel speichern.
+3. Ziel im Hauptfenster auswählen und mit **F5** bauen. **O** zeigt das Protokoll, **A** die Ergebnisse. Das Standardverzeichnis ist `data/binaries/`.
+
+Für das gespeicherte Ziel `native` funktioniert auch die Kommandozeile.
+
+```bash
+./s4 targets
+./s4 build native --make
+```
+
+### Patch erstellen und prüfen
+
+In S4 [speedy005/oscam-git](https://github.com/speedy005/oscam-git) als Quelle einrichten. S4 prüft die konfigurierte Adresse und das tatsächliche Git-Origin. Im Hauptmenü oder im Repository **F8** wählen. **CLASSIC** oder **COMPARE** anklicken, Autor eintragen und **Patch erstellen** wählen. Tab und Umschalt+Tab wechseln zwischen den Feldern.
+
+| Verfahren | Basis | Ziel |
+| --- | --- | --- |
+| **CLASSIC** | Lokaler HEAD, gegen die Quelle geprüft | GitHub-Projekt und Branch frei wählen. Leeres Commit-Feld verwendet die Spitze des Branches. Eine vollständige Commit-ID mit 40 Hexadezimalzeichen muss zum Branch gehören. |
+| **COMPARE** | Lokaler HEAD muss dem aktuellen master der Quelle entsprechen | `speedy005/oscam-emu-new` auf master. Die obersten Verzeichnisse `.github`, `.gitlab` und `emu` werden ausgelassen. |
+
+S4 rekonstruiert den Zielbaum mit einem separaten Git-Index, prüft die Umkehrbarkeit und testet die Anwendbarkeit auf dem lokalen Checkout. Vor dem Austausch eines vorhandenen Patches prüft S4 die Sicherung per SHA-256. Bei leerem Vergleich bleibt der bisherige Patch erhalten.
+
+Prüfe `data/patches/oscam-emu.patch` mit **Patch prüfen**. Der erzeugte Patch enthält beide Commit-IDs, die Baum-ID und SHA-256-Prüfsummen. Die Erstellung verändert den Checkout nicht. Erst zum Anwenden unter **F3 → Patches** die gewünschte Datei auswählen und **F5** drücken. Vor dem Build die Änderungen kontrollieren.
+
+**Quellenauswahl.** Bei einer anderen aktiven Quelle wechselt F8 zum eindeutigen Eintrag für speedy005/oscam-git. Fehlt die Arbeitskopie, unter F3 klonen. Die bisherige Streamboard-Arbeitskopie und bestehende Build-Ziele bleiben getrennt. Zum Bauen der angepassten Quellen im Ziel dasselbe Repository wählen. Der Git-Updater setzt voraus, dass das installierte Manifest in der Historie von S4 auf master enthalten ist.
+
+### SPATCH und Build-Informationen
+
+Unter **F8** den Eintrag **SPATCH** auswählen oder mit **Umschalt+F8** direkt öffnen. **Metadaten anwenden** schreibt die angezeigten Werte sofort. **Speichern** hinterlegt die Einstellungen je Repository unter `data/oscam-<Name>.speedy.json`. Die Vorgabe ist manuell. Alternativ direkt nach Checkout oder nach erfolgreichem Repo-Patch anwenden. Der nächste Checkout kann einmalig ausgelassen werden.
+
+- `oscam.c` zeigt Camname, C-Build-Text und Zielinformationen. Bei aktivem automatischem Metadatenblock ergänzt S4 Toolchain, Compileroptionen und erfasste Bibliotheksversionen.
+- `webif/status/status.html` erhält den HTML-geschützten blauen Build-Text direkt vor **Commit**.
+- Beide Dateien werden unter `data/backups/spatch-…/` gesichert. Bei fehlenden oder mehrdeutigen Markierungen bricht S4 ab. Ändert ein Patch dieselben Zeilen, mit sauberer Quelle beginnen und den Zeitpunkt nach dem Repo-Patch wählen.
+
+### Aktualisierung und Wiederherstellung
+
+Der S4-Updater verwendet fest [speedy005/simplebuild4_speedy005](https://github.com/speedy005/simplebuild4_speedy005) auf **master**. Die OSCam-Quelle ist davon unabhängig. Die Prüfung beim Start ist standardmäßig aktiv. Bei einer Meldung öffnet **U** die Details. Version, Commit und Dateianzahl prüfen. **Abbrechen** ist vorausgewählt.
+
+```bash
+./s4 update --check
+./s4 update
+```
+
+Andere Instanzen und Aufgaben vorher beenden. Den gesamten Ordner einschließlich `data/` sichern. Auf der Kommandozeile mit `UPDATE`, einem Leerzeichen und der angebotenen Version bestätigen. Danach manuell neu starten. S4 prüft Projekt, Branch, Version, Pfade und SHA-256-Manifest. Änderungen an verwalteten Dateien, Namenskonflikte und ältere Versionen stoppen das Update. Prüfsummen belegen die Integrität. Die Quelle muss separat vertrauenswürdig sein.
+
+Beim ersten Wechsel vom Original UPDATE **getrennt** entpacken. Für den älteren WSL-Stand stattdessen FULL entpacken. Spätere UPDATE-Archive enthalten nur die Änderungen zur Vorversion. Diese aus der installierten Version mit `./s4 update --package /pfad/zum/entpackten-update` einspielen. Im entpackten Ordner die folgenden Befehle mit dem tatsächlichen Installationspfad ausführen.
+
+```bash
+python3 -IB s4_update.py --install-to /pfad/zur/installation --check
+python3 -IB s4_update.py --install-to /pfad/zur/installation
+```
+
+Den Ordner `.s4-updates/` aufbewahren. Mit `./s4 update --rollback` das letzte abgeschlossene Update rückgängig machen. Nach einer Unterbrechung `./s4 update --recover` verwenden. Mit `RESTORE` bestätigen. Falls der Starter fehlt, den entpackten Updater mit `--install-to` und `--recover` ausführen. Die Git-Metadaten bleiben erhalten. Im Installationsordner keine manuellen Git-Pulls mit dem Updater mischen.
+
+## Credits
+
+<img src="speedy_s4_icon.png" width="72" alt="S4">
+
+**WXbet** · SimpleBuild4 &nbsp; / &nbsp; **speedy005** · S4 edition and S3 patch workflow  
+In memory of **gorgone** · In Erinnerung an **gorgone**
+
+[Changelog](CHANGELOG.md) · [Release notes](RELEASE-NOTES.md) · [GNU GPL v3](COPYING) · [Upstream documentation / Originaldokumentation](UPSTREAM.md)
+
+Use this page for the S4 update procedure. Für Updates dieser Ausgabe gilt die Anleitung auf dieser Seite.
+
+### Terminal graphics · Terminalgrafik
+
+**Windows and WSL.** The interactive launcher uses the original PNG in a transparent Windows Presentation Foundation window. The three-second timer begins after the first frame. If PowerShell or WPF is unavailable, the launcher uses the terminal. The fixed logo stays left of the scrollable area on the main screen, in dialogs, and alongside build output and logs.
+
+**Windows und WSL.** Beim interaktiven Start zeigt ein transparentes WPF-Fenster das Original-PNG. Die drei Sekunden beginnen mit dem ersten sichtbaren Bild. Ohne PowerShell oder WPF verwendet S4 das Terminal. Das Logo bleibt links neben den scrollbaren Bereichen der Menüs, Dialoge und Protokolle stehen.
+
+| Mode / Modus | English | Deutsch |
+| --- | --- | --- |
+| `bash ./s4` | Probe SIXEL and cell size before Textual. | SIXEL und Zellgröße vor Textual erkennen. |
+| `S4_LOGO=sixel bash ./s4` | Force SIXEL on a compatible terminal. | SIXEL in einem kompatiblen Terminal erzwingen. |
+| `S4_LOGO=ascii bash ./s4` | Text only, including startup. | Textlogo auch beim Start. |
+
+The sidebar uses ImageMagick with SIXEL support or the Windows helper. Without a compatible graphics protocol, including in tmux and screen, S4 displays blue ASCII. A larger terminal gives the logo more physical pixels.
+
+Für die Seitenleiste verwendet S4 ImageMagick mit SIXEL oder den Windows-Helfer. Ohne Grafikunterstützung sowie in tmux und screen erscheint das blaue ASCII-Logo. Ein größeres Fenster bietet dem Logo mehr Bildpunkte.

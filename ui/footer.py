@@ -61,13 +61,24 @@ class FooterItem(Static):
         if disabled:
             self.add_class("disabled")
 
+    @property
+    def _label(self):
+        return self._caption
+
+    @_label.setter
+    def _label(self, value):
+        self._caption=value
+        if self.is_mounted and isinstance(self.parent,S4Footer):
+            self.parent.call_after_refresh(self.parent.arrange_keys)
+
     def render(self) -> str:
+        caption = self._label
+        label = (" " + caption) if caption else ""
         if self._active:
-            return f" [bold reverse]{self._key} {self._label}[/bold reverse] "
-        elif self._disabled:
-            return f" {self._key} {self._label} "
-        else:
-            return f" [bold]{self._key}[/bold] {self._label} "
+            return f" [bold #071629 on #82d6ff]{self._key}{label}[/] "
+        if self._disabled:
+            return f" {self._key}{label} "
+        return f" [bold]{self._key}[/bold]{label} "
 
     def on_click(self) -> None:
         if not self._disabled and self._action:
@@ -143,6 +154,9 @@ class BuildTimerWidget(Static):
             text = ""
             running = False
         try:
+            if self.display != bool(text):
+                self.display=bool(text)
+                self.parent.call_after_refresh(self.parent.arrange_keys)
             if not text:
                 self.update("")
                 return
@@ -179,6 +193,30 @@ class S4Footer(Horizontal):
         super().__init__(**kwargs)
         self._active_screen = active_screen
 
+    def on_resize(self,event):
+        self.arrange_keys()
+
+    def arrange_keys(self):
+        from rich.cells import cell_len
+        width=self.size.width
+        if not width:return
+        x=y=0
+        for item in [*self.query(FooterItem),*self.query(BuildTimerWidget)]:
+            if isinstance(item,FooterItem):
+                item.tooltip=item._label
+                length=cell_len(item._key+" "+item._label)+2
+            else:
+                if not item.display:continue
+                length=20
+            if x and x+length>width:
+                x=0
+                y+=1
+            item.styles.position="absolute"
+            item.styles.width=min(length,width)
+            item.styles.offset=(x,y)
+            x+=length
+        self.styles.height=y+1
+
     def compose(self):
         # Left: F-keys
         for key, label_key, action, available_on in FOOTER_LEFT:
@@ -204,9 +242,7 @@ class S4Footer(Horizontal):
             )
 
         # Spacer + centered build timer + spacer
-        yield FooterSpacer()
         yield BuildTimerWidget(screen_name=self._active_screen)
-        yield FooterSpacer()
 
         # Right: F9 Update/Run, F10 Add, F11 Remove
         f9_disabled = self._active_screen not in UPDATE_SCREENS

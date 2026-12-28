@@ -1246,6 +1246,14 @@ class BuildEngine:
             else:
                 self._run(["svn", "revert", "-R", "."], cwd=repo_dir)
 
+        from core.speedy import hook
+        from core.patch_export import validate_file, _run
+        mgr=self._get_repo_manager(src.name) if is_git else None
+        if mgr and mgr.repo_path!=repo_dir:
+            mgr=None
+        if not src.update_before_build and not hook(mgr,"checkout",self._log):
+            return False
+
         # Apply each patch
         applied = 0
         failed = 0
@@ -1258,10 +1266,16 @@ class BuildEngine:
 
             self._log(f"  Applying: {patch_name}")
             if is_git:
-                ok = self._run(
-                    ["git", "apply", "--verbose", str(patch_file)],
-                    cwd=repo_dir,
-                )
+                try:
+                    generated=validate_file(repo_dir,patch_file,self._log,optional=True)
+                    if generated:
+                        _run("git",repo_dir,"apply","--binary","-p1","--whitespace=nowarn","-",data=generated)
+                        ok=True
+                    else:
+                        ok=self._run(["git","apply","--verbose",str(patch_file)],cwd=repo_dir)
+                except (ValueError,RuntimeError,OSError,subprocess.TimeoutExpired) as exc:
+                    self._log(str(exc))
+                    return False
             else:
                 ok = self._run(
                     ["patch", "-p1", "-i", str(patch_file)],
@@ -1281,7 +1295,15 @@ class BuildEngine:
         if applied > 0 and self.patch_webif:
             self._patch_webif(repo_dir, src.patches)
 
-        return failed == 0
+        if failed or not applied:
+            return failed == 0
+        details=[("Patch",", ".join(src.patches)),
+                 ("Toolchains",", ".join(tc.name for tc in self.target.toolchains)),
+                 ("Libraries",", ".join(k for k,v in self.target.build.use_flags.items() if v))]
+        for tc in self.target.toolchains:
+            if tc.cflags or tc.cc_opts:
+                details.append(("Compiler options",tc.cflags+" "+tc.cc_opts))
+        return hook(mgr,"after_repo_patch",self._log,details)
 
     def _patch_webif(self, repo_dir: Path, patches: list[str]) -> None:
         """Inject patch info into oscam source so WebIF shows which patches are applied."""
@@ -1624,6 +1646,17 @@ class BuildEngine:
         # CONF_DIR: per-toolchain override
         confdir = tcc.confdir if tcc.confdir else (b.confdir or self._default_confdir)
 
+        # Finalize the selected S4 build metadata per toolchain, before make.
+        from core.speedy import hook
+        mgr=self._get_repo_manager(src.name)
+        if mgr and mgr.repo_path==repo_dir:
+            details=[("S4",b.build_system or "make"),("Toolchain",tcc.name),
+                     ("Compiler options",str(cc_opts or "")+" "+str(cflags or "")),
+                     ("UPX","yes" if _tc_compress else "no"),
+                     ("Patch",", ".join(src.patches) if src.patch_before_build else "-")]
+            details.extend(("Library",str(name)+" "+str(ver)) for name,ver in sorted((getattr(tc,"libraries",None) or {}).items()))
+            if not hook(mgr,"build",self._log,details):
+                return False
         # --- Output path (handles use_oscamname variants, per-TC override) ---
         bin_path = self._resolve_binary_path(repo_dir, src.name, tcc.name, is_native, b, tcc)
         bin_path.parent.mkdir(parents=True, exist_ok=True)

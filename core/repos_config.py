@@ -13,7 +13,8 @@ from translation import t
 DEFAULT_REPOS = [
     RepoConfig(
         name="default",
-        url="https://git.streamboard.info/common/oscam.git",
+        url="https://github.com/speedy005/oscam-git",
+        branch="master", vcs="git",
     ),
 ]
 

@@ -12,6 +12,36 @@ from ui.commands import S4Commands
 class S4App(App):
     """SimpleBuild4 TUI application."""
 
+    def get_screen(self, screen, *args, **kwargs):
+        # Register the dock before the screen composes its scrollable content.
+        target = super().get_screen(screen, *args, **kwargs)
+        if not target.is_running and not hasattr(target,"brand"):
+            from ui.blue import S4Brand
+            target.brand = S4Brand(id="s4-hex")
+            target.compose_add_child(target.brand)
+        return target
+
+    def on_resize(self,event):
+        for screen in self.screen_stack:
+            if hasattr(screen,"brand"):
+                screen.brand.fit(event.size.width)
+
+    def _display(self,screen,renderable):
+        # Cached strips can erase SIXEL without invoking the widget renderer.
+        brand=getattr(screen,"brand",None)
+        if brand is not None and brand.image and renderable is not None:
+            spans=getattr(renderable,"spans",None)
+            if spans is None or any(x<brand.region.right for _,x,_ in spans):
+                brand.dirty_image=True
+        super()._display(screen,renderable)
+
+    def post_display_hook(self):
+        super().post_display_hook()
+        if self.screen_stack:
+            brand = getattr(self.screen, "brand", None)
+            if brand is not None:
+                brand.paint(self._driver)
+
     TITLE = "SimpleBuild4"
     CSS_PATH = "theme.tcss"
 
@@ -45,6 +75,8 @@ class S4App(App):
         if settings.ascii_mode:
             self.CSS_PATH = ["theme.tcss", "theme_compat.tcss"]
         super().__init__(**kwargs)
+        from ui.blue import blue
+        self.register_theme(blue)
         self.paths = paths
         self.settings = settings
         self._update_available: bool = False
@@ -401,6 +433,7 @@ class S4App(App):
 
     def watch_theme(self, theme: str) -> None:
         """Save theme to settings when changed via command palette."""
+        self.set_class(theme == "s4-blue", "textual-theme-s4-blue")
         if hasattr(self, 'settings') and self.settings.theme != theme:
             self.settings.theme = theme
             self.settings.save(self.settings_path)
@@ -467,61 +500,17 @@ class S4App(App):
             threading.Thread(target=self._check_for_updates, daemon=True).start()
 
     def _check_for_updates(self) -> None:
-        """Background check: git fetch and compare local vs remote."""
-        import subprocess
-        from pathlib import Path
-        root = Path(__file__).resolve().parent.parent
-        if not (root / ".git").exists():
-            return
+        from s4_update import ROOT, locked, plan
         try:
-            subprocess.run(
-                ["git", "fetch", "--prune"], cwd=str(root),
-                capture_output=True, text=True, timeout=15,
-            )
-            branch = subprocess.run(
-                ["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=str(root),
-                capture_output=True, text=True, timeout=5,
-            ).stdout.strip()
-            result = subprocess.run(
-                ["git", "rev-list", f"HEAD..origin/{branch}", "--count"],
-                cwd=str(root), capture_output=True, text=True, timeout=5,
-            )
-            behind = int(result.stdout.strip() or "0")
-            if behind > 0:
-                # Collect the actual commit subjects so the user sees what
-                # would be applied. Cap to keep the toast readable.
-                commits = subprocess.run(
-                    ["git", "log", f"HEAD..origin/{branch}",
-                     "--pretty=format:%h %s", "--no-merges"],
-                    cwd=str(root), capture_output=True, text=True, timeout=5,
-                ).stdout.strip().splitlines()
-                max_show = 10
-                shown = commits[:max_show]
-                lines = [f"  • {c}" for c in shown]
-                if len(commits) > max_show:
-                    lines.append(f"  … +{len(commits) - max_show} more")
-                header = t("s4_update_available", count=behind, s="s" if behind > 1 else "")
-                msg = f"[bold]{header}[/bold]\n\n" + "\n".join(lines)
-                self._update_available = True
-                self.call_from_thread(
-                    self.notify,
-                    msg,
-                    severity="information",
-                    timeout=self._UPDATE_NOTIFY_TIMEOUT,
-                )
-                self.call_from_thread(
-                    self.set_timer,
-                    self._UPDATE_NOTIFY_TIMEOUT,
-                    self._expire_update_shortcut,
-                )
-            else:
-                self.call_from_thread(
-                    self.notify,
-                    t("s4_up_to_date"),
-                    timeout=3,
-                )
-        except Exception:
-            pass
+            with locked(ROOT) as store:
+                offer = plan(ROOT, store)
+        except Exception as exc:
+            self.call_from_thread(self.notify, t("s4_error") + " • " + str(exc), severity="warning")
+            return
+        if offer:
+            self._update_available = True
+            self.call_from_thread(self.set_timer, 15, self._expire_update_shortcut)
+            self.call_from_thread(self.notify, t("s4_ready") + offer["version"], timeout=15)
 
     def action_copy_text(self) -> None:
         """Copy selected text to clipboard via Ctrl+C.
@@ -1171,208 +1160,13 @@ class S4App(App):
         self.action_s4_update()
 
     def action_s4_update(self) -> None:
-        """Self-update s4 — direct update to latest (called by 'u' shortcut and startup check)."""
-        from pathlib import Path
-        root = Path(__file__).resolve().parent.parent
-
-        # Check for running operations — block update entirely
-        busy, dirty = self._check_busy_or_dirty()
-        if busy:
-            self.notify(t("update_busy"), severity="warning", timeout=10)
+        if any(self._check_busy_or_dirty()):
+            self.notify(t("s4_stop"), severity="warning")
             return
-        if dirty:
-            self.notify(t("update_dirty_warning"), severity="warning", timeout=15)
+        from ui.screens.s4_update_modal import S4UpdateModal
+        self.push_screen(S4UpdateModal())
 
-        # Direct update to latest
-        self._do_s4_update(root, target_sha="")
-
-    def action_s4_update_modal(self) -> None:
-        """Show commit selection modal for s4 update (called from Ctrl+P menu)."""
-        from pathlib import Path
-        root = Path(__file__).resolve().parent.parent
-
-        busy, dirty = self._check_busy_or_dirty()
-        if busy:
-            self.notify(t("update_busy"), severity="warning", timeout=10)
-            return
-        if dirty:
-            self.notify(t("update_dirty_warning"), severity="warning", timeout=15)
-
-        if (root / ".git").exists():
-            from ui.screens.s4_update_modal import S4UpdateModal
-            self.push_screen(S4UpdateModal(root), callback=self._on_s4_update_selected)
-        else:
-            self._do_s4_update(root, target_sha="")
-
-    def _on_s4_update_selected(self, sha: str | None) -> None:
-        """Callback from S4UpdateModal — perform the actual update."""
-        if not sha:
-            return
-        from pathlib import Path
-        root = Path(__file__).resolve().parent.parent
-        self._do_s4_update(root, target_sha=sha)
-
-    def _do_s4_update(self, root, target_sha: str = "") -> None:
-        """Perform the actual s4 update. If target_sha is set, reset to that commit."""
-        import subprocess
-
-        # Track success for auto-restart at the end
-        updated_ok = False
-
-        # Setup logging: RichLog + file
-        import re
-        from datetime import datetime
-        from core.log_cleanup import resolve_log_dir
-        _log_dir = resolve_log_dir(self.paths.logs_dir, "s4", self.settings.organize_logs)
-        log_path = _log_dir / f"{datetime.now().strftime('%Y-%m-%d.%H-%M-%S')}.s4-update.log"
-        log_file = open(log_path, "w", encoding="utf-8")
-
-        def _log(msg: str) -> None:
-            # Write plain to file (skip when file is closed).
-            plain = re.sub(r'\[/?[a-z_ #0-9]+\]', '', msg)
-            if not log_file.closed:
-                try:
-                    log_file.write(plain + "\n")
-                    log_file.flush()
-                except (ValueError, OSError):
-                    pass
-            # Write markup to RichLog
-            try:
-                from ui.screens.main import MainScreen
-                from textual.widgets import RichLog
-                screen = self.screen
-                if isinstance(screen, MainScreen):
-                    screen.query_one("#output", RichLog).write(msg)
-            except Exception:
-                pass
-
-        has_git = (root / ".git").exists()
-
-        try:
-            _log("[bold]s4 self-update[/bold]")
-            _log("")
-
-            if has_git:
-                # --- Git repo: fetch + reset to target ---
-                local_commit = subprocess.run(
-                    ["git", "log", "HEAD", "-n1", "--oneline"], cwd=str(root),
-                    capture_output=True, text=True, timeout=5,
-                ).stdout.strip()
-                local_rev = subprocess.run(
-                    ["git", "rev-list", "HEAD", "--count"], cwd=str(root),
-                    capture_output=True, text=True, timeout=5,
-                ).stdout.strip()
-                _log(f"Local:  r{local_rev} {local_commit}")
-
-                if target_sha:
-                    target_commit = subprocess.run(
-                        ["git", "log", target_sha, "-n1", "--oneline"], cwd=str(root),
-                        capture_output=True, text=True, timeout=5,
-                    ).stdout.strip()
-                    _log(f"Target: {target_commit}")
-                _log("")
-
-                subprocess.run(["git", "checkout", "."], cwd=str(root), capture_output=True, timeout=10)
-                subprocess.run(["git", "clean", "-fd"], cwd=str(root), capture_output=True, timeout=10)
-
-                _log("Updating...")
-                result = subprocess.run(
-                    ["git", "reset", "--hard", target_sha or "origin/HEAD"], cwd=str(root),
-                    capture_output=True, text=True, timeout=30,
-                )
-
-                if result.returncode == 0:
-                    new_rev = subprocess.run(
-                        ["git", "rev-list", "HEAD", "--count"], cwd=str(root),
-                        capture_output=True, text=True, timeout=5,
-                    ).stdout.strip()
-                    new_commit = subprocess.run(
-                        ["git", "log", "HEAD", "-n1", "--oneline"], cwd=str(root),
-                        capture_output=True, text=True, timeout=5,
-                    ).stdout.strip()
-                    _log(f"[green]Updated to r{new_rev}: {new_commit}[/green]")
-                    updated_ok = True
-
-                    # Container: persist HEAD SHA to the data volume so
-                    # docker/entrypoint.py::_sync_to_target_sha re-applies
-                    # it after `docker rm && docker run` (writable layer
-                    # would otherwise reset to the image state).
-                    from core.env import is_running_in_container
-                    if is_running_in_container():
-                        try:
-                            new_sha = subprocess.run(
-                                ["git", "rev-parse", "HEAD"], cwd=str(root),
-                                capture_output=True, text=True, timeout=5,
-                            ).stdout.strip()
-                            pin = root / "data" / "s4-target-sha"
-                            pin.write_text(new_sha + "\n", encoding="utf-8")
-                            _log(f"[green]{t('s4_update_container_pinned')}[/green]")
-                        except Exception as e:
-                            _log(f"[yellow]Could not persist SHA to volume: {e}[/yellow]")
-                else:
-                    _log(f"[red]Update failed: {result.stderr.strip()}[/red]")
-
-            else:
-                # --- No git repo: clone to temp, copy files over ---
-                import shutil
-                s4_url = self.settings.s4_url
-                _log(f"No git repo — updating from {s4_url}")
-
-                tmp_dir = Path("/tmp/s4_update")
-                if tmp_dir.exists():
-                    shutil.rmtree(tmp_dir)
-
-                _log("Cloning...")
-                result = subprocess.run(
-                    ["git", "clone", "--depth", "1", s4_url, str(tmp_dir)],
-                    capture_output=True, text=True, timeout=120,
-                )
-                if result.returncode != 0:
-                    _log(f"[red]Clone failed: {result.stderr.strip()}[/red]")
-                    self.notify("Update failed", severity="error")
-                    return
-
-                _log("Updating files...")
-                for item in tmp_dir.iterdir():
-                    if item.name in ("data", ".git"):
-                        continue
-                    dest = root / item.name
-                    if dest.exists():
-                        if dest.is_dir():
-                            shutil.rmtree(dest)
-                        else:
-                            dest.unlink()
-                    if item.is_dir():
-                        shutil.copytree(item, dest)
-                    else:
-                        shutil.copy2(item, dest)
-                    _log(f"  {item.name}")
-
-                shutil.rmtree(tmp_dir)
-                _log(f"[green]Updated from {s4_url}[/green]")
-                updated_ok = True
-        except Exception as e:
-            _log(f"[red]Update failed: {e}[/red]")
-            self.notify(f"Update failed: {e}", severity="error")
-        finally:
-            log_file.close()
-            from core.env import deliver_link as _dl
-            _log("")
-            _log(f"Log: {_dl(log_path)}")
-            try:
-                from core.log_cleanup import run_retention
-                run_retention(self.paths.logs_dir, self.settings, log=_log)
-            except Exception:
-                pass
-
-        # Auto-restart if update succeeded and no unsaved changes
-        if updated_ok:
-            _, dirty = self._check_busy_or_dirty()
-            if dirty:
-                self.notify(t("update_done_manual_restart"), severity="warning", timeout=15)
-            else:
-                self.notify(t("update_done_restarting"), severity="information", timeout=3)
-                self.set_timer(1.5, self._restart_s4)
+    action_s4_update_modal = action_s4_update
 
     def _restart_s4(self) -> None:
         """Restart s4 in-place via os.execv()."""

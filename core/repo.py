@@ -27,7 +27,7 @@ class RepoConfig:
     """A named source identity — defines where to get oscam source."""
 
     name: str = "default"
-    url: str = "https://git.streamboard.info/common/oscam.git"
+    url: str = "https://github.com/speedy005/oscam-git"
     branch: str = ""           # empty = default branch
     clone_depth: int = 0       # 0 = full clone
     vcs: str = ""              # "git" | "svn" | "" (auto-detect)
@@ -274,7 +274,7 @@ class RepoManager:
         # Obvious SVN markers override the default git assumption
         if "/svn/" in url or url.rstrip("/").endswith("/trunk") or "/trunk/" in url:
             return False
-        return url.startswith("git@") or url.endswith(".git")
+        return url.startswith("git@") or url.endswith(".git") or url.rstrip("/")=="https://github.com/speedy005/oscam-git"
 
     @property
     def vcs_type(self) -> str:
@@ -304,7 +304,11 @@ class RepoManager:
         pin = (self.config.switch_to or "").strip()
         if ok and pin:
             return self.switch_revision(pin, log=log)
-        return ok
+        return ok and self.speedy_hook("checkout",log)
+
+    def speedy_hook(self,event,log=None):
+        from core.speedy import hook
+        return hook(self,event,log)
 
     def _git_clone(self, log: Optional[Callable[[str], None]] = None) -> bool:
         cmd = ["git", "clone"]
@@ -431,10 +435,10 @@ class RepoManager:
                 if log:
                     log("$ git fetch --all --tags")
                 self._run_git("fetch", "--all", "--tags")
-                ok = self.switch_revision(pin, log=log)
+                ok = self.switch_revision(pin, log=log, notify=False)
                 if ok:
                     self._backup(log)
-                return ok
+                return ok and self.speedy_hook("checkout",log)
             # If the config has a branch set and the working copy is on a
             # different branch, fetch + checkout + pull — so that a simple
             # Update also applies a branch change saved in the editor.
@@ -499,7 +503,7 @@ class RepoManager:
                 if log and out:
                     log(out)
             self._backup(log)
-            return True
+            return self.speedy_hook("checkout",log)
         except subprocess.CalledProcessError as e:
             if log:
                 log(f"Update failed: {e}")
@@ -613,7 +617,7 @@ class RepoManager:
                 out = self._run_git("checkout", "-B", target, f"origin/{target}")
                 if log and out:
                     log(out)
-                return True
+                return self.speedy_hook("checkout",log)
             except subprocess.CalledProcessError as e:
                 if log:
                     log(f"Branch switch failed: {e}")
@@ -653,7 +657,7 @@ class RepoManager:
                 )
                 if log and out:
                     log(out)
-                return True
+                return self.speedy_hook("checkout",log)
             except subprocess.CalledProcessError as e:
                 if log:
                     log(f"Branch switch failed: {e}")
@@ -661,7 +665,7 @@ class RepoManager:
 
     # -- Switch revision/branch ---------------------------------------------
 
-    def switch_revision(self, rev: str, log: Optional[Callable[[str], None]] = None) -> bool:
+    def switch_revision(self, rev: str, log: Optional[Callable[[str], None]] = None, *, notify=True) -> bool:
         """Switch to a specific revision, branch, or tag."""
         if not self.repo_path.exists():
             if log:
@@ -675,7 +679,7 @@ class RepoManager:
                 output = self._run_git("checkout", rev)
                 if log and output:
                     log(output)
-                return True
+                return not notify or self.speedy_hook("checkout",log)
             except subprocess.CalledProcessError as e:
                 if log:
                     log(f"Switch failed: {e}")
@@ -879,7 +883,12 @@ class RepoManager:
             )
 
             try:
-                if is_git_binary:
+                from core.patch_export import validate_file, _run
+                generated=validate_file(self.repo_path,patch_file,log or print,optional=True) if self.is_git else None
+                if generated:
+                    _run("git",self.repo_path,"apply","--binary","-p1","--whitespace=nowarn","-",data=generated)
+                    output=""
+                elif is_git_binary:
                     if log:
                         log(f"PATCH: binary patch, using git apply")
                     output = subprocess.check_output(
@@ -912,14 +921,18 @@ class RepoManager:
 
                 applied.append(patch_file.name)
 
-            except subprocess.CalledProcessError as e:
+            except (subprocess.CalledProcessError, ValueError, RuntimeError, OSError, subprocess.TimeoutExpired) as e:
                 had_failures = True
                 if log:
                     log(f"PATCH: [red]FAILED[/red] {patch_file.name}")
-                    if e.output:
+                    if not isinstance(e,subprocess.CalledProcessError):
+                        log(rich_escape(str(e)))
+                    if getattr(e,"output",None) and isinstance(e.output,str):
                         for line in e.output.splitlines():
                             log(f"  {rich_escape(line)}")
 
+                if not applied and not isinstance(e,subprocess.CalledProcessError):
+                    return False
                 # On failure, restore from backup
                 if log:
                     log("PATCH: failure detected — restoring from backup")
@@ -938,11 +951,11 @@ class RepoManager:
         elif had_warnings:
             if log:
                 log("PATCH: [yellow]completed with warnings[/yellow]")
-            return True
+            return self.speedy_hook("after_repo_patch",log)
         else:
             if log:
                 log("PATCH: [green]all patches applied successfully[/green]")
-            return True
+            return self.speedy_hook("after_repo_patch",log)
 
     def unpatch(self, log: Optional[Callable[[str], None]] = None) -> bool:
         """Remove patches by restoring from backup."""
