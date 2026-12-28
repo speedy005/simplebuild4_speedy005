@@ -7,14 +7,14 @@
     ".gitlab/docker-ci.yml": "8d84d647d4cbea9ffbb13fa81eedf5ef9945da88951d8fd00145d8ea121af38f",
     ".gitlab/simplebuild-ci.yml": "f78098cc96172b372701499f5dc3799d6566809713058772b5fbc897d0bc7f1d",
     ".gitlab/update_libraries.py": "cc6ac3a7ce435d0387430c3c08650f27758732b839a2f8b9bfc8134f36997ccc",
-    "CHANGELOG.md": "b77f895c0e4e8ae3dfaa00cad67146c1f41130888f8deffcb30459f7328bb1f1",
+    "CHANGELOG.md": "29fe9f06fbfe6de388da9e84520fb4acea14503ef864496cc7473b2053ec364b",
     "COPYING": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
-    "README.md": "86feffd638c96f15af4a9e3a4f5ba471a79af0f895e1cd82782c39976610396c",
-    "RELEASE-NOTES.md": "cee5d080e6082230a58ed8b1f644cf68fa9f4f473e10ce0fe4fac2a41a92ae32",
+    "README.md": "c3acb5f89ac846d45266b26df2645e14092adda720c566f3bb40f96e26a62596",
+    "RELEASE-NOTES.md": "d5b4c04a589e6a25122fb17c49667dc108ca884a06a7875dcd94664619e5469a",
     "S4-BASE.json": "4dcba47ba66337d114e4ea9708781aab190ae1a3f84f81c37488715e2adbf6ef",
     "S4-WSL.json": "059fc6be1042f7874fc2ad9c15573d5f3165403b6a13c12425e907b5e64938bc",
     "UPSTREAM.md": "b37ab8389bdcfc4d762c67dfa19c63362d764f7e914dfda26363fcde26ae001f",
-    "VERSION": "a4278a13d6191ae03e196dedf71d9dba720bd9d6b5f71e9f7275018645585eed",
+    "VERSION": "b23d905f95163e30d62b9d1318a7e8f7b072a9912d2c9ed9c5e8bb6e07e60895",
     "app.py": "f5787c8b391bf675137dc6e444d5436c92171fa3a8ffdf91b400bd6804dfe376",
     "core/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "core/artifacts.py": "4dc59be9f84ead76eb81507304bc0091b9b4e7dafe2fe67a1c2a4847c0e18929",
@@ -126,7 +126,7 @@
     "mcp_server/tools/wiki.py": "9fe0b88102e055b964d13a6cd62ccad9853a5bdb6a807da8b31438b78facf23c",
     "s4": "8ae4bd35d608d28594c38c60333a69d49872322d520ebdd9574203c5fcb0ff08",
     "s4.py": "c0b57968952f5bd18045cf99622e6893dadb5b49023ed35e3e68380262e847de",
-    "s4_update.py": "9d3a8563061dfb5c4f986a95d7719fde599a71225d1d8ec5786e0a5b35dc1bd2",
+    "s4_update.py": "6415f3d273c7598858f38067c803512bd335829e1cdfa2956eb10429f9ae2426",
     "speedy_s4_banner.png": "342ac390a05305c4f74608c99349067d380106bea50dae59b574b67db0ec0cad",
     "speedy_s4_icon.png": "3bd5dc534e965297dd929968c31b37d8a4a298613944f95e3815e060c6a885e1",
     "support/s4-logo.ps1": "905caabe38a2fa65c026b0c819ccbcc473861381769d431cd44586b34582fc92",
@@ -182,5 +182,5 @@
     "ui/widgets/splitter.py": "26639b7c2dbc84ba38079151424ce304dd9eb7b82e05d0868250b37605944302"
   },
   "project": "speedy005/simplebuild4_speedy005",
-  "version": "2026.12.1"
+  "version": "2026.12.2"
 }

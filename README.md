@@ -3,32 +3,32 @@
 <p align="center">
   <a href="https://github.com/speedy005/simplebuild4_speedy005"><img alt="GitHub repository" src="https://img.shields.io/badge/GitHub-speedy005-101e36?logo=github"></a>
   <a href="https://github.com/speedy005/simplebuild4_speedy005/tree/master"><img alt="Branch master" src="https://img.shields.io/badge/branch-master-1467c7?logo=git&logoColor=white"></a>
-  <img alt="Version 2026.12.1" src="https://img.shields.io/badge/S4-2026.12.1-007ac2">
+  <img alt="Version 2026.12.2" src="https://img.shields.io/badge/S4-2026.12.2-007ac2">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-20558e?logo=python&logoColor=white">
   <a href="COPYING"><img alt="GPL v3" src="https://img.shields.io/badge/license-GPLv3-125995"></a>
 </p>
 
-<!-- s4-release 2026.12.1 -->
-# SimpleBuild4 · 2026.12.1
+<!-- s4-release 2026.12.2 -->
+# SimpleBuild4 · 2026.12.2
 
 **[English](#english) · [Deutsch](#deutsch) · [Downloads](#downloads) · [Screenshots](#screenshots) · [Changelog](CHANGELOG.md) · [Credits](#credits)**
 
 ## Downloads
 
-| 2026.12.1 | English | Deutsch |
+| 2026.12.2 | English | Deutsch |
 | --- | --- | --- |
 | [FULL ZIP][full] | Complete installation for an empty directory | Vollständige Installation in einem leeren Ordner |
-| [UPDATE ZIP][update] | Checked upgrade for a supported installation | Geprüfter Wechsel von einem unterstützten Stand |
+| [UPDATE ZIP][update] | Delta from the previous release only | Nur Änderungen gegenüber der Vorversion |
 | [SHA-256][sums] | Checksums for both archives | Prüfsummen für beide Archive |
 
 The links point to the [versioned GitHub release][release] and only work after publication. Before publication use the three local files in the release manager.
 
-Die Links führen zum [GitHub-Release][release] und funktionieren erst nach Veröffentlichung. Vorher liegen alle drei Dateien im Release Manager unter `Releases/2026.12.1/`.
+Die Links führen zum [GitHub-Release][release] und funktionieren erst nach Veröffentlichung. Vorher liegen alle drei Dateien im Release Manager unter `Releases/2026.12.2/`.
 
-[full]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.1/Simplebuild4-2026.12.1-FULL.zip
-[update]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.1/Simplebuild4-2026.12.1-UPDATE.zip
-[sums]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.1/Simplebuild4-2026.12.1-SHA256SUMS.txt
-[release]: https://github.com/speedy005/simplebuild4_speedy005/releases/tag/v2026.12.1
+[full]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.2/Simplebuild4-2026.12.2-FULL.zip
+[update]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.2/Simplebuild4-2026.12.2-UPDATE.zip
+[sums]: https://github.com/speedy005/simplebuild4_speedy005/releases/download/v2026.12.2/Simplebuild4-2026.12.2-SHA256SUMS.txt
+[release]: https://github.com/speedy005/simplebuild4_speedy005/releases/tag/v2026.12.2
 
 ## Screenshots
 
@@ -76,9 +76,9 @@ The S4 interface includes English, German and Italian. The patch panel offers te
 Use a regular Linux account. You need Python 3.10 or later with venv, Git, unzip, SHA-256 tools and a compiler with Make. Additional build dependencies depend on the target. On Windows open an installed WSL distribution. Put the three files together and change to that directory. For a Windows download folder use `cd /mnt/c/Users/YOUR_NAME/Downloads`. Run the following in Linux or WSL.
 
 ```bash
-sha256sum -c Simplebuild4-2026.12.1-SHA256SUMS.txt &&
+sha256sum -c Simplebuild4-2026.12.2-SHA256SUMS.txt &&
 mkdir "$HOME/simplebuild4" &&
-unzip -q Simplebuild4-2026.12.1-FULL.zip -d "$HOME/simplebuild4" &&
+unzip -q Simplebuild4-2026.12.2-FULL.zip -d "$HOME/simplebuild4" &&
 cd "$HOME/simplebuild4" &&
 python3 -m venv .venv &&
 . .venv/bin/activate &&
@@ -137,7 +137,7 @@ The S4 updater uses [speedy005/simplebuild4_speedy005](https://github.com/speedy
 
 Stop other instances and jobs first. Back up the entire installation including `data/`. Confirm the CLI prompt with `UPDATE` followed by a space and the offered version. Restart manually. S4 checks the project, branch, version, paths and SHA-256 manifest. Local edits to managed files, new path collisions and downgrades stop the update. Checksums check integrity. They do not authenticate the publisher.
 
-For the first upgrade from the original S4 source, extract UPDATE **outside** the installation. For the older WSL baseline extract FULL instead. Later UPDATE archives contain only the differences from the previous release. Run `./s4 update --package /path/to/extracted-update` from the installed S4 to apply them. Run the following from the extracted directory, replacing the example path.
+**UPDATE** requires the immediately preceding release. Extract it outside the installation and run `./s4 update --package /path/to/extracted-update` from the installed directory. For an unmodified 158-file Streamboard checkout, the original 159-file tree or the supported legacy WSL installation, extract **FULL** separately and run the following from that directory. The updater verifies one complete baseline before writing.
 
 ```bash
 python3 -IB s4_update.py --install-to /path/to/installed-s4 --check
@@ -167,9 +167,9 @@ Verwende ein normales Linux-Benutzerkonto. Benötigt werden Python ab 3.10 mit v
 Vergleiche die Prüfsummenliste mit einer vertrauenswürdigen Kopie. Die folgende Befehlsfolge arbeitet in Linux oder WSL und stoppt, wenn der Zielordner bereits existiert.
 
 ```bash
-sha256sum -c Simplebuild4-2026.12.1-SHA256SUMS.txt &&
+sha256sum -c Simplebuild4-2026.12.2-SHA256SUMS.txt &&
 mkdir "$HOME/simplebuild4" &&
-unzip -q Simplebuild4-2026.12.1-FULL.zip -d "$HOME/simplebuild4" &&
+unzip -q Simplebuild4-2026.12.2-FULL.zip -d "$HOME/simplebuild4" &&
 cd "$HOME/simplebuild4" &&
 python3 -m venv .venv &&
 . .venv/bin/activate &&
@@ -228,7 +228,7 @@ Der S4-Updater verwendet fest [speedy005/simplebuild4_speedy005](https://github.
 
 Andere Instanzen und Aufgaben vorher beenden. Den gesamten Ordner einschließlich `data/` sichern. Auf der Kommandozeile mit `UPDATE`, einem Leerzeichen und der angebotenen Version bestätigen. Danach manuell neu starten. S4 prüft Projekt, Branch, Version, Pfade und SHA-256-Manifest. Änderungen an verwalteten Dateien, Namenskonflikte und ältere Versionen stoppen das Update. Prüfsummen belegen die Integrität. Die Quelle muss separat vertrauenswürdig sein.
 
-Beim ersten Wechsel vom Original UPDATE **getrennt** entpacken. Für den älteren WSL-Stand stattdessen FULL entpacken. Spätere UPDATE-Archive enthalten nur die Änderungen zur Vorversion. Diese aus der installierten Version mit `./s4 update --package /pfad/zum/entpackten-update` einspielen. Im entpackten Ordner die folgenden Befehle mit dem tatsächlichen Installationspfad ausführen.
+**UPDATE** setzt die direkte Vorversion voraus. Separat entpacken und im installierten Verzeichnis `./s4 update --package /pfad/zum/entpackten-update` ausführen. Für den unveränderten Streamboard-Stand mit 158 Dateien, das Original mit 159 Dateien oder den unterstützten älteren WSL-Stand **FULL** separat entpacken und dort die folgenden Befehle ausführen. Der Updater prüft den gesamten Ausgangsstand vor dem Schreiben.
 
 ```bash
 python3 -IB s4_update.py --install-to /pfad/zur/installation --check

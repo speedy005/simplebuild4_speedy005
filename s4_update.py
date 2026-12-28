@@ -247,8 +247,16 @@ def plan(root,store,offline=None):
     if offline and not (root/INDEX).exists() and not (root/'.github/workflows/sync-s4_streamboard.yml').exists():
         legacy=read(path(offline,'S4-WSL.json'))
         require(digest(legacy)==WSL_BASE,'Unknown WSL base')
-        old_version,old='original',table(legacy)
-        verify(root,old)
+        # Match one complete trusted source tree. Never mix individual hashes.
+        require(digest(original)==ORIGINAL,'Unknown original base')
+        upstream=table(original)
+        del upstream['.github/workflows/sync-s4_streamboard.yml']
+        old_version,old='original',upstream
+        try:
+            verify(root,old)
+        except (ValueError,FileNotFoundError):
+            old=table(legacy)
+            verify(root,old)
     else:
         old_version,old=local(root,original)
     if offline:
