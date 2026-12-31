@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Docker entrypoint for simplebuild4.
+"""Docker entrypoint for SpeedyNitroS4.
 
 Two modes, selected by CMD:
 

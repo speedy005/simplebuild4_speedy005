@@ -14,6 +14,7 @@ FOOTER_LEFT = [
     ("F5", "build", "action_build", {"main", "toolchains"}),
     ("F6", "customize", "action_customize", {"toolchains"}),
     ("F7", "automation_nav", "action_open_automation", None),
+    ("Ctrl+F8", "backup", "action_data_backup", None),
 ]
 
 # Which screen each F-key navigates to (for highlighting)

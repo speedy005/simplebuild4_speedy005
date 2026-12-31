@@ -93,6 +93,7 @@ def serve(ctx: McpContext, host: str, port: int, root_path: str = "") -> int:
         return JSONResponse({
             "status": "ok",
             "server": "simplebuild4",
+            "title": "SpeedyNitroS4",
             "version": "0.1.0",
             "allow_actions": ctx.allow_actions,
             "auth": bool(ctx.http_token),

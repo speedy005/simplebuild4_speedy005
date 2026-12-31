@@ -10,7 +10,7 @@ def _get_version() -> str:
 
 DEVELOPER = "WXbet · mod by speedy005"
 DEDICATION = "in memory of gorgone"
-ICON = " /// S4 "
+ICON = " SpeedyNitroS4 "
 
 
 class S4HeaderIcon(Static):
@@ -30,7 +30,7 @@ class S4HeaderIcon(Static):
     """
 
     def render(self) -> str:
-        return ICON
+        return " SpeedyNitroS4 · delpiero " if self.app.theme == "s4-delpiero" else ICON
 
     def on_click(self) -> None:
         self.app.action_command_palette()
@@ -52,7 +52,7 @@ class S4HeaderBar(Static):
 
     def render(self) -> str:
         credits = f"{DEVELOPER} · {DEDICATION}"
-        for prefix in ("SimpleBuild4  >>  OSCam Build Tool   /   ", "SimpleBuild4 · ", ""):
+        for prefix in ("OSCam Build Tool   /   ", ""):
             if len(prefix + credits) <= self.size.width:
                 return prefix + credits
         return f"{DEVELOPER}\n{DEDICATION}"

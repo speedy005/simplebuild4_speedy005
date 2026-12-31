@@ -137,6 +137,60 @@ class Paths:
                 except Exception:
                     pass
 
+    def backup_data(self) -> tuple[Path, int]:
+        """Create and verify a local ZIP of data (idea by delpiero)."""
+        import os
+        import stat
+        import tempfile
+        import zipfile
+        from datetime import datetime
+
+        data = self.root / "data"
+        destination = data / "backups" / "s4"
+        for directory in (data, destination.parent, destination):
+            if directory.is_symlink():
+                raise OSError(f"Symlink: {directory}")
+            if directory != data:
+                directory.mkdir(exist_ok=True, mode=0o700)
+
+        def abort(error):
+            raise error
+
+        prefix = datetime.now().strftime("S4_%Y%m%d_%H%M%S_")
+        with tempfile.NamedTemporaryFile(dir=destination, prefix=prefix,
+                                         suffix=".part", delete=False) as tmp:
+            partial = Path(tmp.name)
+        try:
+            count = 0
+            with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as archive:
+                for base, dirs, names in os.walk(data, onerror=abort):
+                    folder = Path(base)
+                    dirs[:] = [d for d in dirs if d not in {".git", "__pycache__", "toolchains"}
+                               and folder / d != destination.parent
+                               and not (folder / d).is_symlink()]
+                    for name in names:
+                        source = folder / name
+                        before = source.lstat()
+                        if not stat.S_ISREG(before.st_mode) or name == ".git":
+                            continue
+                        archive.write(source, source.relative_to(data).as_posix())
+                        after = source.lstat()
+                        if (before.st_ino, before.st_size, before.st_mtime_ns) != (
+                                after.st_ino, after.st_size, after.st_mtime_ns):
+                            raise OSError(f"File changed: {source}")
+                        count += 1
+            if not count:
+                raise ValueError(f"No files: {data}")
+            with zipfile.ZipFile(partial) as archive:
+                bad = archive.testzip()
+                if bad is not None or len(archive.infolist()) != count:
+                    raise zipfile.BadZipFile(bad or "File count mismatch")
+            final = partial.with_suffix(".zip")
+            partial.rename(final)
+            return final, count
+        finally:
+            partial.unlink(missing_ok=True)
+
     def backup_yaml(self) -> None:
         """Backup all user YAML config files to data/backup/yaml/.
 

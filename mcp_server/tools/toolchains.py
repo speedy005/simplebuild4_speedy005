@@ -124,7 +124,7 @@ def register(server: Server, ctx: McpContext) -> list[Tool]:
         Tool(
             name="list_toolchains",
             description=(
-                "List all toolchains known to s4 (PreBuild catalog + SelfBuild / "
+                "List all toolchains known to SpeedyNitroS4 (PreBuild catalog + SelfBuild / "
                 "local entries). Each entry has an `installed` flag."
             ),
             inputSchema={"type": "object", "properties": {}, "additionalProperties": False},

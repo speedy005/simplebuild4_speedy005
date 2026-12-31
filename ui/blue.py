@@ -6,6 +6,12 @@ blue = Theme(name="s4-blue", dark=True, primary="#2874d0", secondary="#164587",
              warning="#ffd479", error="#ff8096")
 
 
+# Optional palette based on delpiero's SimpleBuild4 mod.
+delpiero = Theme(name="s4-delpiero", dark=True, primary="#4c1d95",
+                 secondary="#2e1065", accent="#00d2ff", foreground="#ffffff",
+                 background="#100923", surface="#211338", panel="#30204b",
+                 warning="#fde047", success="#40daa9", error="#ff8096")
+
 # Terminal branding. Only the interactive launcher probes stdin, before Textual.
 import os
 import re
@@ -161,7 +167,7 @@ def splash():
         x=max(1,(cols-(side+w-1)//w)//2+1)
         body=f"\033[{1+(rows-(side+h-1)//h)//2};{x}H{image}"
     else:
-        body="\033[2;1H\033[1;94m"+"\r\n".join(line.center(cols-1) for line in ASCII+("SimpleBuild 4",))+"\033[0m"
+        body="\033[2;1H\033[1;94m"+"\r\n".join(line.center(cols-1) for line in ASCII+("SpeedyNitroS4",))+"\033[0m"
     try:
         print("\033[?1049h\033[2J"+body,end="",flush=True)
         time.sleep(3)

@@ -922,3 +922,17 @@ TextArea#tc-editor:focus {
 .textual-theme-s4-blue RichLog { background: #071426; color: #edf6ff; }
 .textual-theme-s4-blue SpeedyPatchScreen .chosen { background: #165897; color: #ffffff; }
 .textual-theme-s4-blue SpeedyPatchScreen Button:focus { background: #82d6ff; color: #071629; }
+
+/* delpiero — keep the Speedy005 layout and scope colors to this theme. */
+.textual-theme-s4-delpiero S4HeaderBar,
+.textual-theme-s4-delpiero S4HeaderVersion,
+.textual-theme-s4-delpiero S4HeaderIcon {
+    background: #4c1d95;
+    color: #fde047;
+}
+.textual-theme-s4-delpiero S4Footer { background: #2e1065; color: #ffffff; }
+.textual-theme-s4-delpiero #settings-content { border: round #c084fc; }
+.textual-theme-s4-delpiero #output,
+.textual-theme-s4-delpiero #repo-output,
+.textual-theme-s4-delpiero #tc-output { border: round #00d2ff; }
+.textual-theme-s4-delpiero RichLog:focus { border: heavy #fde047; }

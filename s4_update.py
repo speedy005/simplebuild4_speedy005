@@ -1,4 +1,4 @@
-"""SimpleBuild4 update transactions. Linux / WSL, Python 3.10+, standard library."""
+"""SpeedyNitroS4 update transactions. Linux / WSL, Python 3.10+, standard library."""
 from __future__ import annotations
 
 import argparse
@@ -134,14 +134,14 @@ def git_snapshot(folder, current=None, installed=None):
         total+=int(size)
         require(total<=LIMIT and len(entries)<4000,'Release too large')
         entries[safe(n.decode())]=oid.decode()
-    require(INDEX in entries,'No S4 release manifest on master')
+    require(INDEX in entries,'No SpeedyNitroS4 release manifest on master')
     files={n:git('cat-file','blob',oid) for n,oid in entries.items()}
     version,expected=release(files[INDEX])
     require({n:digest(b) for n,b in files.items()}==expected,'Git snapshot checksum failure')
     if installed:
         revisions=[current] if current else git('log','--format=%H',tip,'--',INDEX).decode().splitlines()
         require(any(git('ls-tree',rev,'--',INDEX) and digest(git('show',rev+':'+INDEX))==installed
-                    for rev in revisions),'Installed S4 manifest is absent from verified master history. Check release publication and local source version.')
+                    for rev in revisions),'Installed SpeedyNitroS4 manifest is absent from verified master history. Check release publication and local source version.')
     return tip,files
 
 
@@ -328,7 +328,7 @@ def rollback(root,store,recover=False):
 
 
 def main():
-    parser=argparse.ArgumentParser(description='SimpleBuild4 • verified master / offline update')
+    parser=argparse.ArgumentParser(description='SpeedyNitroS4 • verified master / offline update')
     group=parser.add_mutually_exclusive_group()
     group.add_argument('--check',action='store_true')
     group.add_argument('--rollback',action='store_true')
@@ -348,7 +348,7 @@ def main():
             if input('Type RESTORE to confirm: ').strip()!='RESTORE':
                 return 2
             rollback(root,store,args.recover)
-            print('Restored. Restart SimpleBuild4.')
+            print('Restored. Restart SpeedyNitroS4.')
             return 0
         offer=plan(root,store,ROOT if args.install_to else package)
         if not offer:
@@ -361,7 +361,7 @@ def main():
         if input('Type '+phrase+' to confirm: ').strip()!=phrase:
             return 2
         print('Backup:',store/perform(root,store,offer))
-        print('Verified. Restart SimpleBuild4.')
+        print('Verified. Restart SpeedyNitroS4.')
     return 0
 
 

@@ -122,6 +122,7 @@ def serve(ctx: McpContext, host: str, port: int, root_path: str = "") -> int:
         body = _json.dumps({
             "status": "ok",
             "server": "simplebuild4",
+            "title": "SpeedyNitroS4",
             "version": "0.1.0",
             "transport": "streamable-http",
             "allow_actions": ctx.allow_actions,
@@ -152,9 +153,9 @@ def serve(ctx: McpContext, host: str, port: int, root_path: str = "") -> int:
     # generic globe icon.
     _FAVICON_SVG = (
         b"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'>"
-        b"<rect width='32' height='32' rx='4' fill='#015a9c'/>"
+        b"<rect width='32' height='32' rx='4' fill='#071426'/>"
         b"<text x='16' y='22' font-family='monospace' font-size='16' "
-        b"font-weight='bold' fill='#e0e0e0' text-anchor='middle'>s4</text>"
+        b"font-weight='bold' fill='#79d6ff' text-anchor='middle'>S4</text>"
         b"</svg>"
     )
 

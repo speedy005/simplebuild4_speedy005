@@ -202,7 +202,7 @@ async def handle_register(scope, receive, send, ctx: McpContext) -> None:
 
 _AUTHORIZE_FORM = """<!doctype html>
 <html><head><meta charset="utf-8">
-<title>s4-mcp authorize</title>
+<title>SpeedyNitroS4 MCP authorize</title>
 <style>
 body {{ font-family: system-ui, sans-serif; max-width: 480px;
        margin: 4em auto; padding: 1em; color: #222; }}
@@ -218,8 +218,8 @@ button:hover {{ background: #1f4e9f; }}
 .err {{ color: #b00; margin: .5em 0; }}
 </style></head>
 <body>
-<h2>simplebuild4 MCP &mdash; authorize</h2>
-<p>Grant <b>{client}</b> access to this s4-mcp server by pasting the
+<h2>SpeedyNitroS4 MCP &mdash; authorize</h2>
+<p>Grant <b>{client}</b> access to this SpeedyNitroS4 MCP server by pasting the
 server&rsquo;s bearer token below. The token is the one configured
 in F3 Settings &rarr; MCP Service &rarr; Bearer token.</p>
 {error}

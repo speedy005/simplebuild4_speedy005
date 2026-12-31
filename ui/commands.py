@@ -61,6 +61,8 @@ class S4Commands(Provider):
         # 2. Check Dependencies (s4)
         commands.append((t("cmd_check_deps"), t("cmd_check_deps_help"),
                          self._make_app_callback("action_check_deps")))
+        commands.append(("Ctrl+F8 · " + t("backup"), t("data_backup_help"),
+                         self._make_app_callback("action_data_backup")))
         # 3. Rescan Toolchains (s4)
         commands.append((t("cmd_rescan_tc"), t("cmd_rescan_tc_help"),
                          self._make_app_callback("action_rescan_toolchains")))

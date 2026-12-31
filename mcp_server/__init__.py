@@ -1,4 +1,4 @@
-"""SimpleBuild4 Model Context Protocol server.
+"""SpeedyNitroS4 Model Context Protocol server.
 
 Exposes s4 operations (list targets, build, deploy, inspect logs, ...)
 as MCP tools so LLM clients (Claude Desktop, Claude Code, custom apps)

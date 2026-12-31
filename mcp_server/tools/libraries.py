@@ -132,7 +132,7 @@ def register(server: Server, ctx: McpContext) -> list[Tool]:
             name="list_libraries",
             description=(
                 "List all library build recipes (OpenSSL, libcurl, pcsclite, ...) "
-                "shipped with s4 plus local overlays."
+                "shipped with SpeedyNitroS4 plus local overlays."
             ),
             inputSchema={"type": "object", "properties": {}, "additionalProperties": False},
         ),

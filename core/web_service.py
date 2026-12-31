@@ -156,7 +156,7 @@ def validate_port(port: int) -> str | None:
 
 _UNIT_TEMPLATE = """\
 [Unit]
-Description=SimpleBuild4 Web Service ({root})
+Description=SpeedyNitroS4 Web Service ({root})
 After=network.target
 
 [Service]
@@ -416,7 +416,7 @@ class WebServiceManager:
         systemctl = shutil.which("systemctl") or "/usr/bin/systemctl"
         tee = shutil.which("tee") or "/usr/bin/tee"
         sudoers = (
-            f"# SimpleBuild4 web service — auto-generated\n"
+            f"# SpeedyNitroS4 web service — auto-generated\n"
             f"{user} ALL=(ALL) NOPASSWD: "
             f"{systemctl} start {self.service}, "
             f"{systemctl} stop {self.service}, "
@@ -490,7 +490,7 @@ class WebServiceManager:
         _log("[yellow]WSL restart required to activate systemd.[/yellow]")
         _log("[yellow]From Windows CMD or PowerShell, run:[/yellow]")
         _log("[bold]  wsl.exe --shutdown[/bold]")
-        _log("[yellow]Then reopen s4 and install the service again.[/yellow]")
+        _log("[yellow]Then reopen SpeedyNitroS4 and install the service again.[/yellow]")
 
     def uninstall(
         self,

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""SimpleBuild4 (s4) — Cross-compilation build system for oscam."""
+"""SpeedyNitroS4 (s4) — Cross-compilation build system for oscam."""
 
 import sys
 import os
 
 MIN_PYTHON = (3, 9)
 if sys.version_info < MIN_PYTHON:
-    sys.exit(f"s4 requires Python {MIN_PYTHON[0]}.{MIN_PYTHON[1]}+, found {sys.version}")
+    sys.exit(f"SpeedyNitroS4 requires Python {MIN_PYTHON[0]}.{MIN_PYTHON[1]}+, found {sys.version}")
 
 # ensure project root is importable
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -152,7 +152,7 @@ def cli_build(args: list[str]) -> int:
 def cli_version() -> int:
     """Show version."""
     from pathlib import Path
-    print("s4", Path(__file__).with_name("VERSION").read_text().strip())
+    print("SpeedyNitroS4", Path(__file__).with_name("VERSION").read_text().strip())
     return 0
 
 

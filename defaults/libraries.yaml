@@ -1,4 +1,4 @@
-# SimpleBuild4 (s4) Library Build Recipes
+# SpeedyNitroS4 (s4) Library Build Recipes
 #
 # Each library can have multiple variants (versions).
 # Fields on library level are defaults — variants inherit and can override.

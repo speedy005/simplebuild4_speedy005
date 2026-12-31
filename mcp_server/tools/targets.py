@@ -520,7 +520,7 @@ def register(server: Server, ctx: McpContext) -> list[Tool]:
         Tool(
             name="list_targets",
             description=(
-                "List all configured s4 targets "
+                "List all configured SpeedyNitroS4 targets "
                 "(device-specific oscam build configurations)."
             ),
             inputSchema={"type": "object", "properties": {}, "additionalProperties": False},
@@ -569,7 +569,7 @@ def register(server: Server, ctx: McpContext) -> list[Tool]:
             Tool(
                 name="build_target",
                 description=(
-                    "Start a build of an s4 target in the background. Returns a "
+                    "Start a build of a SpeedyNitroS4 target in the background. Returns a "
                     "job_id — poll with get_build_status to watch progress. "
                     "Builds can take minutes to hours."
                 ),
@@ -610,7 +610,7 @@ def register(server: Server, ctx: McpContext) -> list[Tool]:
                     "sources, toolchains, build, deployment, exclude_from_automation, "
                     "delete_binary_after_deploy). "
                     "If the spec omits build.modules / protocols / readers / "
-                    "card_readers (or leaves them empty), s4 seeds each empty "
+                    "card_readers (or leaves them empty), SpeedyNitroS4 seeds each empty "
                     "category from the assigned source repo's config.sh "
                     "defaults — same behaviour as the TUI's target editor. "
                     "The returned dict includes ``seeded_oscam_defaults`` "

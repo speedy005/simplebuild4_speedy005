@@ -10,7 +10,7 @@ from ui.commands import S4Commands
 
 
 class S4App(App):
-    """SimpleBuild4 TUI application."""
+    """SpeedyNitroS4 TUI application."""
 
     def get_screen(self, screen, *args, **kwargs):
         # Register the dock before the screen composes its scrollable content.
@@ -45,7 +45,7 @@ class S4App(App):
                     self._logo_frame = None
         super()._display(screen, renderable)
 
-    TITLE = "SimpleBuild4"
+    TITLE = "SpeedyNitroS4"
     CSS_PATH = "theme.tcss"
 
     ENABLE_COMMAND_PALETTE = True
@@ -67,6 +67,7 @@ class S4App(App):
         Binding("f5", "build", show=False),
         Binding("f6", "customize", show=False),
         Binding("f7", "open_automation", show=False),
+        Binding("ctrl+f8", "data_backup", show=False),
         Binding("f9", "tc_update", show=False),
         Binding("f10", "add", show=False),
         Binding("f11", "remove", show=False),
@@ -78,8 +79,9 @@ class S4App(App):
         if settings.ascii_mode:
             self.CSS_PATH = ["theme.tcss", "theme_compat.tcss"]
         super().__init__(**kwargs)
-        from ui.blue import blue
+        from ui.blue import blue, delpiero
         self.register_theme(blue)
+        self.register_theme(delpiero)
         self.paths = paths
         self.settings = settings
         self._update_available: bool = False
@@ -436,6 +438,7 @@ class S4App(App):
 
     def watch_theme(self, theme: str) -> None:
         """Save theme to settings when changed via command palette."""
+        self.set_class(theme == "s4-delpiero", "textual-theme-s4-delpiero")
         self.set_class(theme == "s4-blue", "textual-theme-s4-blue")
         if hasattr(self, 'settings') and self.settings.theme != theme:
             self.settings.theme = theme
@@ -813,6 +816,9 @@ class S4App(App):
 
 [bold]{_t('keys_actions')}[/bold]
 {_r('F5', _t('keys_build_cancel'))}
+{_r('F8', 'CLASSIC / COMPARE / SPATCH')}
+{_r('Shift+F8', 'oscam.c / status.html')}
+{_r('Ctrl+F8', _t('data_backup_help'))}
 {_r('F9', _t('keys_update_cancel'))}
 {_r('F10', _t('keys_add'))}
 {_r('F11', _t('keys_remove'))}
@@ -1068,6 +1074,35 @@ class S4App(App):
             return
         if not isinstance(self.screen, RepositoryScreen):
             self._switch_to(RepositoryScreen())
+
+    _backup_running = False
+
+    def action_data_backup(self) -> None:
+        """delpiero's data backup, alongside Speedy005's F8 patch tools."""
+        if self._backup_running:
+            self.notify(t("backup_busy"), severity="warning")
+            return
+        if self._is_building():
+            self.notify(t("build_in_progress"), severity="warning")
+            return
+        self._backup_running = True
+        self.notify(t("data_backup_help"), title=t("creating_backup"))
+        self.run_worker(self._write_backup, thread=True, group="data-backup")
+
+    def _write_backup(self) -> None:
+        try:
+            path, count = self.paths.backup_data()
+        except Exception as exc:
+            self.call_from_thread(self._backup_finished, str(exc), True)
+        else:
+            self.call_from_thread(self._backup_finished,
+                                  t("backup_verified", count=count, path=path), False)
+
+    def _backup_finished(self, message: str, failed: bool) -> None:
+        from rich.markup import escape
+        self._backup_running = False
+        self.notify(escape(message), title=t("data_backup_error" if failed else "backup"),
+                    severity="error" if failed else "information", timeout=12)
 
     def action_open_automation(self) -> None:
         if self._is_building():

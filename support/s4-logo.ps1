@@ -16,6 +16,7 @@ try {
         $image.Source = $bitmap
         $image.Stretch = 'Uniform'
         $window = [Windows.Window]::new()
+        $window.Title = 'SpeedyNitroS4'
         $window.WindowStyle = 'None'
         $window.ResizeMode = 'NoResize'
         $window.AllowsTransparency = $true

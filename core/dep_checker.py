@@ -394,7 +394,7 @@ class DependencyChecker:
             self._log(
                 "[yellow]WARNING: running as root with no SUDO_USER — "
                 "modules will install to /root/.local. If you normally "
-                "launch s4 as a regular user, exit and re-run without "
+                "launch SpeedyNitroS4 as a regular user, exit and re-run without "
                 "sudo so the modules land in your home directory.[/yellow]"
             )
 

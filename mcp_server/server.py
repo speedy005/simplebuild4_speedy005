@@ -112,8 +112,12 @@ def _make_server(ctx: McpContext) -> Server:
     # whatever hostname / scheme / root-path the client reached us at
     # is echoed back. Without a request context (stdio, initial setup),
     # ``None`` means the SDK omits the icons field entirely.
+    # Keep the protocol name stable for configured clients.
+    from inspect import signature
+    display = {"title": "SpeedyNitroS4"} if "title" in signature(Server).parameters else {}
     server = Server(
         "simplebuild4",
+        **display,
         website_url="https://git.streamboard.info/common/simplebuild4",
         icons=None,
     )
@@ -212,12 +216,12 @@ def _serve_streamable_http(
 def _parse_args(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(
         prog="s4-mcp",
-        description="SimpleBuild4 Model Context Protocol server",
+        description="SpeedyNitroS4 Model Context Protocol server",
     )
     p.add_argument("--allow-actions", action="store_true",
                    help="Enable tools that start background jobs (build_target, ...)")
     p.add_argument("--allow-dangerous", action="store_true",
-                   help="Reserved for future destructive tools (writes settings, updates s4)")
+                   help="Reserved for future destructive tools (writes settings, updates SpeedyNitroS4)")
     p.add_argument("--transport", choices=("stdio", "sse", "http"), default=None,
                    help="Transport protocol: stdio (default), sse (legacy "
                         "HTTP+SSE), or http (Streamable HTTP, spec 2025-03-26)")

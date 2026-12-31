@@ -64,7 +64,7 @@ def validate_port(port: int) -> Optional[str]:
 # in ``ps`` output.
 _UNIT_TEMPLATE = """\
 [Unit]
-Description=SimpleBuild4 MCP Server ({root})
+Description=SpeedyNitroS4 MCP Server ({root})
 After=network.target
 
 [Service]
@@ -418,7 +418,7 @@ class McpServiceManager:
         systemctl = shutil.which("systemctl") or "/usr/bin/systemctl"
         tee = shutil.which("tee") or "/usr/bin/tee"
         sudoers = (
-            f"# SimpleBuild4 MCP service \u2014 auto-generated\n"
+            f"# SpeedyNitroS4 MCP service \u2014 auto-generated\n"
             f"{user} ALL=(ALL) NOPASSWD: "
             f"{systemctl} start {self.service}, "
             f"{systemctl} stop {self.service}, "

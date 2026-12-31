@@ -1,4 +1,4 @@
-# SimpleBuild4 (s4) System Dependencies
+# SpeedyNitroS4 (s4) System Dependencies
 #
 # Defines required system packages for building oscam.
 # Package names are mapped per package manager (apt/dnf/pacman/zypper).

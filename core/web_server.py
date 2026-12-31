@@ -473,7 +473,7 @@ class S4Server(Server):
             print(
                 f"\n[s4-web] ERROR: Cannot bind to {self.host}:{self.port} — {e}\n"
                 f"Check that the address exists on this machine and the port is free.\n"
-                f"Update the bind address in s4 Settings → Web Service.",
+                f"Update the bind address in SpeedyNitroS4 Settings → Web Service.",
                 flush=True,
             )
             raise SystemExit(1) from None

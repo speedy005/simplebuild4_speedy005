@@ -386,7 +386,7 @@ class RepoManager:
                 log(f"  [bold]{manual_cmd}[/bold]")
                 log(f"")
                 log(f"[yellow]After entering your password, SVN will cache the credentials.[/yellow]")
-                log(f"[yellow]Then retry Clone in s4 with Auth set to None.[/yellow]")
+                log(f"[yellow]Then retry Clone in SpeedyNitroS4 with Auth set to None.[/yellow]")
             return False
 
         cmd = ["svn", "checkout", "--non-interactive"]

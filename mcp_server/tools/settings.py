@@ -126,7 +126,7 @@ def _set_setting_impl(ctx: McpContext, key: str, value: Any) -> dict[str, Any]:
 def _get_s4_commits_impl(
     ctx: McpContext, limit: int = 20, path: str | None = None,
 ) -> dict[str, Any]:
-    """Return recent commits from the s4 (simplebuild4) repo itself.
+    """Return recent commits from the SpeedyNitroS4 repo itself.
 
     Useful when explaining behavior: the assistant can correlate a
     reported problem with the last few code changes that shipped.
@@ -136,7 +136,7 @@ def _get_s4_commits_impl(
     root = ctx.paths.root
     if not (root / ".git").exists():
         raise ValueError(
-            f"s4 root at {root} is not a git checkout — no commit history available"
+            f"SpeedyNitroS4 root at {root} is not a git checkout — no commit history available"
         )
     commits = _git_log(root, limit, path)
     return {
@@ -152,7 +152,7 @@ def register(server: Server, ctx: McpContext) -> list[Tool]:
         Tool(
             name="get_settings",
             description=(
-                "Return the full s4 application settings (credentials "
+                "Return the full SpeedyNitroS4 application settings (credentials "
                 "redacted). The result also lists `_writable` (keys that "
                 "can be changed via set_setting) and `_secret` (redacted "
                 "keys)."
@@ -162,10 +162,10 @@ def register(server: Server, ctx: McpContext) -> list[Tool]:
         Tool(
             name="get_s4_commits",
             description=(
-                "Return the recent git commit log of the s4 (simplebuild4) "
+                "Return the recent git commit log of the SpeedyNitroS4 "
                 "installation itself. Useful for correlating a reported "
-                "behavior with recent s4 code changes when explaining what "
-                "the tool is doing. Requires the s4 root to be a git "
+                "behavior with recent SpeedyNitroS4 code changes when explaining what "
+                "the tool is doing. Requires the SpeedyNitroS4 root to be a git "
                 "checkout."
             ),
             inputSchema={
@@ -179,7 +179,7 @@ def register(server: Server, ctx: McpContext) -> list[Tool]:
                     "path": {
                         "type": "string",
                         "description": (
-                            "Optional path filter relative to the s4 root "
+                            "Optional path filter relative to the SpeedyNitroS4 root "
                             "(e.g. 'core/builder.py' or 'mcp_server/')."
                         ),
                     },
